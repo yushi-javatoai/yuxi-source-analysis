@@ -30,7 +30,7 @@
 
 ## 快速导航
 
-> 觉得不错？先点个 Star 收藏；下面的快速导航都在新标签页打开，不会离开本页 ↓
+> 觉得不错？先点个 Star 收藏，再慢慢往下读；每一条源码路径都固定 commit，随时回来核对 ↓
 
 <p align="left">
   <a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">

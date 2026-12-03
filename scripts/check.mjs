@@ -40,6 +40,12 @@ const media = load('media.json');
 if (site && modules && flows && architecture && tree && search && media) {
   assert(modules.length === 8, '8 个核心模块');
   assert(flows.length === 4, '4 条关键流程');
+  const lessons = [...modules.map((item) => item.lesson), ...flows.map((item) => item.lesson), architecture.lesson].filter(Boolean);
+  assert(lessons.length === 13, `13 节课程内容（实际 ${lessons.length}）`);
+  assert(lessons.every((lesson) => lesson.stations?.length >= 3), '每课至少 3 个站点');
+  assert(lessons.every((lesson) => lesson.quiz?.length >= 2), '每课至少 2 道自测题');
+  assert(lessons.every((lesson) => lesson.goals?.length >= 2), '每课有学习目标');
+  assert(search.some((entry) => entry.text.includes('Input 是事实')), '课程内容进入搜索索引');
   assert(media.groups.length === 6, '6 组产品实景');
   const mediaItems = media.groups.flatMap((group) => group.items);
   assert(mediaItems.length === 30, `30 张 README 截图（实际 ${mediaItems.length}）`);

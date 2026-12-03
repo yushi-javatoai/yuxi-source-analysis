@@ -8,11 +8,14 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { spotlight } from '@mantine/spotlight';
-import { IconBrandGithub, IconSearch } from '@tabler/icons-react';
+import { IconBrandGithub, IconCircleCheck, IconSearch } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
 import { SearchSpotlight } from './SearchSpotlight';
-import { getFlows, getModules } from '../data/client';
+import { getArchitecture, getFlows, getModules } from '../data/client';
 import { useData } from '../hooks/useData';
+import { buildCourse } from '../course';
+import { useProgress } from '../store/progress';
+import { ProgressBar } from './ProgressBar';
 
 const topNav = [
   { label: '概览', to: '/' },
@@ -39,6 +42,14 @@ const shortFlow: Record<string, string> = {
   'background-schedule': '后台作业与定时',
 };
 
+const shortByRoute: Record<string, string> = {
+  '/architecture': '架构图谱',
+  '/showcase': '产品实景',
+  '/source-tree': '源码地图',
+  ...Object.fromEntries(Object.entries(shortModule).map(([id, title]) => [`/modules/${id}`, title])),
+  ...Object.fromEntries(Object.entries(shortFlow).map(([id, title]) => [`/flows/${id}`, title])),
+};
+
 function isActive(pathname: string, to: string) {
   return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 }
@@ -47,82 +58,49 @@ function CourseSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const { data: modules } = useData(getModules);
   const { data: flows } = useData(getFlows);
+  const { data: architecture } = useData(getArchitecture);
+  const { completed } = useProgress();
+  const course = buildCourse(modules, flows, architecture);
+  const finished = course.lessons.filter((lesson) => completed.includes(lesson.route)).length;
 
   return (
     <div className="course-sidebar">
       <Link to="/" className="sidebar-home" onClick={onNavigate}>
         <span className="sidebar-home-title">Yuxi 源码分析</span>
-        <span className="sidebar-home-sub">企业智能体基座 · 深度拆解</span>
+        <span className="sidebar-home-sub">企业智能体基座 · 13 节课</span>
         <span className="sidebar-home-meta">COURSE MAP · b5c46a20a</span>
       </Link>
 
+      <div className="sidebar-progress">
+        <ProgressBar value={finished} total={course.lessons.length} label="学习进度" />
+      </div>
+
       <ScrollArea className="sidebar-scroll" type="never" offsetScrollbars>
         <nav aria-label="课程地图">
-          <div className="sidebar-section">
-            <div className="sidebar-label">
-              <span className="sidebar-roman">I</span> 建立全貌
+          {course.volumes.map((volume) => (
+            <div className="sidebar-section" key={volume.id}>
+              <div className="sidebar-label">
+                <span className="sidebar-roman">{volume.numeral}</span>
+                {volume.title}
+              </div>
+              {volume.lessons.map((lesson) => {
+                const done = completed.includes(lesson.route);
+                return (
+                  <Link
+                    key={lesson.route}
+                    to={lesson.route}
+                    className="sidebar-link sidebar-link-deep"
+                    data-active={isActive(pathname, lesson.route)}
+                    onClick={onNavigate}
+                  >
+                    <span className="sidebar-link-num">{lesson.number}</span>
+                    <span className="sidebar-link-title">{shortByRoute[lesson.route] ?? lesson.title}</span>
+                    {done ? <IconCircleCheck size={13} className="sidebar-done" aria-label="已完成" /> : null}
+                  </Link>
+                );
+              })}
             </div>
-            <Link to="/" className="sidebar-link" data-active={pathname === '/'} onClick={onNavigate}>
-              <span className="sidebar-link-num">00</span> 项目概览
-            </Link>
-            <Link to="/architecture" className="sidebar-link" data-active={pathname === '/architecture'} onClick={onNavigate}>
-              <span className="sidebar-link-num">01</span> 架构图谱
-            </Link>
-          </div>
-
-          <div className="sidebar-section">
-            <div className="sidebar-label">
-              <span className="sidebar-roman">II</span> 核心模块
-            </div>
-            <Link to="/modules" className="sidebar-link" data-active={pathname === '/modules'} onClick={onNavigate}>
-              <span className="sidebar-link-num">02</span> 模块索引
-            </Link>
-            {(modules ?? []).map((module, index) => (
-              <Link
-                key={module.id}
-                to={`/modules/${module.id}`}
-                className="sidebar-link sidebar-link-deep"
-                data-active={pathname === `/modules/${module.id}`}
-                onClick={onNavigate}
-              >
-                <span className="sidebar-link-num">{String(index + 1).padStart(2, '0')}</span>
-                {shortModule[module.id] ?? module.title}
-              </Link>
-            ))}
-          </div>
-
-          <div className="sidebar-section">
-            <div className="sidebar-label">
-              <span className="sidebar-roman">III</span> 运行流程
-            </div>
-            <Link to="/flows" className="sidebar-link" data-active={pathname === '/flows'} onClick={onNavigate}>
-              <span className="sidebar-link-num">03</span> 流程索引
-            </Link>
-            {(flows ?? []).map((flow, index) => (
-              <Link
-                key={flow.id}
-                to={`/flows/${flow.id}`}
-                className="sidebar-link sidebar-link-deep"
-                data-active={pathname === `/flows/${flow.id}`}
-                onClick={onNavigate}
-              >
-                <span className="sidebar-link-num">{String(index + 1).padStart(2, '0')}</span>
-                {shortFlow[flow.id] ?? flow.title}
-              </Link>
-            ))}
-          </div>
-
-          <div className="sidebar-section">
-            <div className="sidebar-label">
-              <span className="sidebar-roman">IV</span> 证据与实践
-            </div>
-            <Link to="/showcase" className="sidebar-link" data-active={pathname === '/showcase'} onClick={onNavigate}>
-              <span className="sidebar-link-num">04</span> 产品实景
-            </Link>
-            <Link to="/source-tree" className="sidebar-link" data-active={pathname === '/source-tree'} onClick={onNavigate}>
-              <span className="sidebar-link-num">05</span> 源码地图
-            </Link>
-          </div>
+          ))}
         </nav>
 
         <div className="sidebar-meta">
@@ -209,7 +187,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="footer-inner">
             <div>
               <div className="footer-brand">Yuxi 源码分析</div>
-              <p>以源码为证据，拆解语析企业智能体基座的架构、状态机与运行边界。</p>
+              <p>以源码为证据，沿着一条消息的旅程，拆解语析企业智能体基座的架构、状态机与运行边界。</p>
             </div>
             <div className="footer-links">
               <a href="https://github.com/xerrors/Yuxi/tree/b5c46a20a" target="_blank" rel="noreferrer">

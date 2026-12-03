@@ -14,6 +14,14 @@ const flows = readJson(path.join(ROOT, 'data', 'curated', 'flows.json'));
 const architecture = readJson(path.join(ROOT, 'data', 'curated', 'architecture.json'));
 const concepts = readJson(path.join(ROOT, 'data', 'curated', 'concepts.json'));
 const gallery = readJson(path.join(ROOT, 'data', 'curated', 'gallery.json'));
+const lessons = {
+  ...readJson(path.join(ROOT, 'data', 'curated', 'lessons-core.json')),
+  ...readJson(path.join(ROOT, 'data', 'curated', 'lessons-runtime.json'))
+};
+const lessonIds = ['architecture', ...modules.map((item) => item.id), ...flows.map((item) => item.id)];
+const missingLessons = lessonIds.filter((id) => !lessons[id]);
+if (missingLessons.length) throw new Error(`缺少课程内容: ${missingLessons.join(', ')}`);
+if (lessonIds.length !== 13) throw new Error(`课程数量应为 13，实际 ${lessonIds.length}`);
 
 function walk(dir, filter) {
   const out = [];
@@ -227,6 +235,14 @@ for (const mod of modules) {
 }
 
 const moduleTitle = new Map(modules.map((mod) => [mod.id, mod.title]));
+const lessonText = (lesson) => [
+  lesson.openingQuestion,
+  lesson.takeaway,
+  ...lesson.goals,
+  ...lesson.learned,
+  ...lesson.stations.flatMap((station) => [station.title, ...station.paragraphs]),
+  ...lesson.quiz.map((item) => `${item.question} ${item.explain}`)
+].join(' ');
 const search = [];
 for (const mod of modules) {
   search.push({
@@ -234,8 +250,8 @@ for (const mod of modules) {
     type: 'module',
     title: mod.title,
     subtitle: mod.subtitle,
-    keywords: [mod.tagline, ...mod.concepts],
-    text: [mod.subtitle, mod.tagline, ...mod.responsibility, ...mod.designPoints].join(' '),
+    keywords: [mod.tagline, ...mod.concepts, ...lessons[mod.id].learned.slice(0, 2)],
+    text: [mod.subtitle, mod.tagline, ...mod.responsibility, ...mod.designPoints, lessonText(lessons[mod.id])].join(' '),
     route: `/modules/${mod.id}`
   });
   for (const keyPath of mod.keyPaths) {
@@ -266,9 +282,9 @@ for (const flow of flows) {
     id: `flow:${flow.id}`,
     type: 'flow',
     title: flow.title,
-    subtitle: flow.scenario,
+    subtitle: lessons[flow.id]?.openingQuestion ?? flow.scenario,
     keywords: flow.relatedModules.map((id) => moduleTitle.get(id) || id),
-    text: [flow.summary, ...flow.steps.map((step) => `${step.title} ${step.detail}`)].join(' '),
+    text: [flow.summary, ...flow.steps.map((step) => `${step.title} ${step.detail}`), lessonText(lessons[flow.id])].join(' '),
     route: `/flows/${flow.id}`
   });
   for (const step of flow.steps) {
@@ -346,9 +362,9 @@ const siteOut = {
 await fsp.mkdir(DATA, { recursive: true });
 const outputs = {
   'site.json': siteOut,
-  'modules.json': modules,
-  'flows.json': flows,
-  'architecture.json': architecture,
+  'modules.json': modules.map((item) => ({ ...item, lesson: lessons[item.id] })),
+  'flows.json': flows.map((item) => ({ ...item, lesson: lessons[item.id] })),
+  'architecture.json': { ...architecture, lesson: lessons.architecture },
   'tree.json': { roots: treeRoots, keyPathCount: inserted },
   'search-index.json': search
 };

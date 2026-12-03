@@ -122,7 +122,7 @@ async function main() {
   const browser = await launch();
 
   await capture(browser, 'demo-architecture', '/architecture', async (page) => {
-    await page.evaluate(() => window.scrollTo({ top: 230, behavior: 'smooth' }));
+    await page.locator('.graph-panel').scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
     await page.mouse.move(620, 480);
     await page.mouse.wheel(0, -140);
@@ -141,6 +141,18 @@ async function main() {
       await node.click();
     }
     await page.waitForTimeout(1000);
+  });
+
+  await capture(browser, 'demo-lesson', '/modules/agent-runtime', async (page) => {
+    const think = page.getByRole('button', { name: '我想好了，看答案' });
+    await think.click();
+    await page.waitForTimeout(650);
+    await page.locator('.quiz-card').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(550);
+    await page.locator('.quiz-option').nth(2).click();
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: '提交答案' }).first().click();
+    await page.waitForTimeout(1100);
   });
 
   await capture(browser, 'demo-search', '/', async (page) => {

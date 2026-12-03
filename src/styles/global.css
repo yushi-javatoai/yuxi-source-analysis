@@ -875,11 +875,18 @@ h4 {
 
 .hero-layer {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   padding: 10px 0;
   border-bottom: 1px dashed var(--line-dark);
+}
+
+.hero-layer-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  padding-top: 3px;
 }
 
 .hero-layer > span {

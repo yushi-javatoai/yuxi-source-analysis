@@ -13,9 +13,11 @@
       "Run Lease",
       "Steer",
       "人工审批",
-      "Middlewares"
+      "Middlewares",
+      "接收事实与执行事实分属不同事务",
+      "Turn 决定这一轮工作，Run 决定一段执行"
     ],
-    "text": "Input → Turn → Run 的持久状态机与 LangGraph 执行图 接收事实与执行事实分离，Run 由唯一 lease 拥有，steer 在安全边界接续同一 Turn。 接收用户输入并持久化 Input、Receipt 与冻结的执行配置，保证幂等与可恢复。 调度器在 Thread 锁下原子创建 Turn、首个 pending Run 与正式 Message，follow-up 单条 FIFO、steer 优先。 worker 取得 Run lease 后准备 Context，进入 LangGraph Agent runtime，执行模型与工具循环。 在工具批次与 checkpoint 之后设置安全接管点，处理 steer、人工等待与终态收敛。 接收事务保存 Input 原始内容、Receipt 与提交级文件引用，配置在接收时冻结。 消费事务原子生成正式 Message、Turn 与首个 Run；提交后才向 ARQ 投递，未投递的 pending Run 由恢复扫描补投。 running / cancel_requested 的 Run 必须由唯一 attempt lease 拥有，心跳只能由当前 owner 续租。 steer 按原接收序号消费连续就绪前缀；安全接管点固定消费批次，旧 Run yielded，同一 Turn 创建下一 Run。 人工等待使 Run interrupted、Turn waiting；结构化回答或审批消费等待点后在同一 Turn 恢复。",
+    "text": "Input → Turn → Run 的持久状态机与 LangGraph 执行图 接收事实与执行事实分离，Run 由唯一 lease 拥有，steer 在安全边界接续同一 Turn。 接收用户输入并持久化 Input、Receipt 与冻结的执行配置，保证幂等与可恢复。 调度器在 Thread 锁下原子创建 Turn、首个 pending Run 与正式 Message，follow-up 单条 FIFO、steer 优先。 worker 取得 Run lease 后准备 Context，进入 LangGraph Agent runtime，执行模型与工具循环。 在工具批次与 checkpoint 之后设置安全接管点，处理 steer、人工等待与终态收敛。 接收事务保存 Input 原始内容、Receipt 与提交级文件引用，配置在接收时冻结。 消费事务原子生成正式 Message、Turn 与首个 Run；提交后才向 ARQ 投递，未投递的 pending Run 由恢复扫描补投。 running / cancel_requested 的 Run 必须由唯一 attempt lease 拥有，心跳只能由当前 owner 续租。 steer 按原接收序号消费连续就绪前缀；安全接管点固定消费批次，旧 Run yielded，同一 Turn 创建下一 Run。 人工等待使 Run interrupted、Turn waiting；结构化回答或审批消费等待点后在同一 Turn 恢复。 用户按下回车后，为什么不能直接让模型在 Web 进程里跑完？ Input 是事实，Turn 是账本，Run 是执行。把三者分开，才可能在进程崩溃、用户插话和人工审批之间仍然保持一条可恢复的主线。 分清 Input、Turn、Run 三个对象各自的职责 理解 lease 为什么能防止同一任务被执行两次 说清 steer 和人工审批分别在什么时候发生 接收事实与执行事实分属不同事务 Turn 决定这一轮工作，Run 决定一段执行 lease 保证执行所有权唯一 steer 与审批都发生在安全边界，不切断账本 先把「说过的话」存下来 接收阶段只做三件事：确认身份、保存用户原始内容、记录一个幂等回执。模型参数、知识库选择、工具配置会在这一刻冻结，避免执行到一半配置被改掉。 这就是 `Input` 与 `Receipt`。它们回答的是「用户说过什么、系统是否收到」，而不是「任务做完了没有」。 再决定「现在做哪一轮」 `Turn` 表示这一轮工作。多个输入可以进入同一轮，也可以按顺序排队。普通追问单条 FIFO；运行中插话（steer）优先，并在安全边界合并消费。 调度器在会话锁下领取就绪输入，原子地创建 Turn、首个 Run 和正式消息。这样「这一轮从哪条消息开始」也有唯一答案。 执行必须有一个主人 `Run` 是真正执行的一段。它先以 pending 状态存在，提交后才通过 Redis / ARQ 投递给 worker。worker 必须拿到租约（lease）才能执行，并周期性心跳续租。 如果同一个任务被投递两次，只有一个 worker 能拿到所有权；如果原来的 worker 失联，租约过期后系统才能把失败暴露出来。 中途改主意怎么办 用户可以在运行中补充信息，这叫 steer。系统不会粗暴地取消一切，而是在工具批次结束、checkpoint 保存之后的安全边界接管：旧 Run 结束，同一 Turn 创建下一段 Run。 如果工具需要审批，Run 会 interrupted、Turn 会 waiting，等待点绑定到具体 Run。用户确认后，仍然在同一个 Turn 里恢复，而不是另起一段对话。 哪个对象负责回答「用户说过什么，系统是否收到」？ Input 保存原始内容，Receipt 保存幂等接收事实；它们不表示任务已经完成。 lease 的核心作用是什么？ owner + heartbeat + lease 让重复投递不会重复执行，也让失联可以被观察。",
     "route": "/modules/agent-runtime"
   },
   {
@@ -216,9 +218,11 @@
       "Skills",
       "部署插件",
       "工具目录",
-      "OAuth"
+      "OAuth",
+      "工具目录属于 Run，不属于平台全局",
+      "插件通过入口 Skill 交付能力，平台掌握激活判定"
     ],
-    "text": "按权限动态开放的可扩展能力面 通用工具直接选择，插件专属 MCP 由入口 Skill 激活；每次出站复查当前用户、配置、工具与连接。 维护工具目录、发现与运行策略，工具集合归本次 Run 的 Context 并在运行内复用。 管理远程 MCP 服务器、个人 OAuth / 静态凭证连接与加密存储。 组织共享与个人 Skills 的索引、草稿、文件编辑与用户投影。 提供显式注册的部署插件接口，交付入口 Skill、专属工具与 MCP 连接。 插件对应普通业务对象与平台 PluginMiddleware 适配器，构图固定顺序，平台拥有激活判定。 MCP 配置、协议、授权事务与个人 HTTP 适配分属对应模块，未连接时保持普通聊天可用。 共享 Skill 编辑通过文件修订值拒绝过期保存；授权变更按共享行锁、用户投影锁顺序提交。 工具与管理员测试复用同一 web 服务，每次调用读取当前有效配置。",
+    "text": "按权限动态开放的可扩展能力面 通用工具直接选择，插件专属 MCP 由入口 Skill 激活；每次出站复查当前用户、配置、工具与连接。 维护工具目录、发现与运行策略，工具集合归本次 Run 的 Context 并在运行内复用。 管理远程 MCP 服务器、个人 OAuth / 静态凭证连接与加密存储。 组织共享与个人 Skills 的索引、草稿、文件编辑与用户投影。 提供显式注册的部署插件接口，交付入口 Skill、专属工具与 MCP 连接。 插件对应普通业务对象与平台 PluginMiddleware 适配器，构图固定顺序，平台拥有激活判定。 MCP 配置、协议、授权事务与个人 HTTP 适配分属对应模块，未连接时保持普通聊天可用。 共享 Skill 编辑通过文件修订值拒绝过期保存；授权变更按共享行锁、用户投影锁顺序提交。 工具与管理员测试复用同一 web 服务，每次调用读取当前有效配置。 模型怎么知道「现在能用哪些工具」？为什么不能把全部工具一次性塞给它？ 工具面不是一份静态清单，而是一次 Run 的授权快照：当前用户、当前配置、当前连接，共同决定模型此刻能看到什么。 分清工具目录、插件、Skills 与 MCP 各自的角色 理解为什么工具集合属于一次 Run，而不是全局 说清 MCP 为什么要按用户、按出站请求复核 工具目录属于 Run，不属于平台全局 插件通过入口 Skill 交付能力，平台掌握激活判定 MCP 连接按用户归属，每次出站复核 Skill 是可复用的工作方法，需要版本与投影 工具不是越多越好 Yuxi 先为本次 Run 装配一个工具目录。模型看到的是这次真正可用、且当前用户有权使用的一组能力，而不是平台的全部家当。 目录在 Run 内复用，新的 Run 重新发现。这样既不会每个工具调用都重新扫描，也不会让过期连接一直留在上下文里。 插件是能力的包装，不是提示词 部署插件通过显式注册进入系统，交付入口 Skill、专属工具和 MCP 连接。模型先调用 `load_plugin` 激活插件，平台再决定哪些能力真正放开。 插件对应一个普通业务对象，也对应一个平台适配器。激活判定、图节点和 checkpoint 字段仍由平台拥有，插件不能绕过运行图。 MCP 的连接是用户的 一个远程 MCP 服务器可能要求 OAuth，也可能使用静态凭证。连接归属于具体用户，而不是平台一把万能钥匙。 每次出站前，系统都会重新检查当前用户、配置修订、工具列表和连接状态。旧回调、过期凭证和越权工具都不会被静默复用。 Skills 是工作方法 工具解决「能做什么」，Skill 解决「应该怎么做」。共享 Skill 有索引、草稿、版本与用户投影；个人 Skill 则放在个人工作区。 共享编辑通过文件修订值拒绝过期保存，授权变更按行锁顺序提交并刷新投影。这样团队复用的是方法，而不是一份随时会被覆盖的文本。 为什么工具目录要按 Run 装配，而不是全局只算一次？ Run 级目录保证工具集合与当前用户、配置和连接一致，也避免旧连接被复用。 MCP 出站前复核的内容不包括下面哪一项？ 复核关注授权与连接是否仍然有效，不负责决定模型上下文窗口。",
     "route": "/modules/extensions"
   },
   {
@@ -419,9 +423,11 @@
       "Milvus",
       "知识图谱",
       "RAG 评估",
-      "文档解析"
+      "文档解析",
+      "入库与检索是两条链路，中间隔着后台作业",
+      "混合检索 + 重排，比单一向量召回更稳"
     ],
-    "text": "从文档解析到混合检索、引用与图谱评估 文档入库与检索是两条独立链路：解析与索引交给后台作业，检索在权限交集内完成并保留原文引用。 管理知识库、分块、检索、图谱与评估的业务状态与生命周期。 编排上传、URL 与工作区原件的哈希、暂存、解析、分块与索引流水线。 提供向量与关键词混合检索、重排、引用转换与知识库 MCP。 从已索引文档块构建 Neo4j 图谱，并用问答集评估检索与生成效果。 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 删除用例登记 tombstone 与清理 outbox，worker 处理已登记文件。 引用保留文件身份和行范围，关闭 Knowledge 时不装配路由与 manager。 图谱构建拥有提交准入与投影锁，worker 独立消费 action。",
+    "text": "从文档解析到混合检索、引用与图谱评估 文档入库与检索是两条独立链路：解析与索引交给后台作业，检索在权限交集内完成并保留原文引用。 管理知识库、分块、检索、图谱与评估的业务状态与生命周期。 编排上传、URL 与工作区原件的哈希、暂存、解析、分块与索引流水线。 提供向量与关键词混合检索、重排、引用转换与知识库 MCP。 从已索引文档块构建 Neo4j 图谱，并用问答集评估检索与生成效果。 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 删除用例登记 tombstone 与清理 outbox，worker 处理已登记文件。 引用保留文件身份和行范围，关闭 Knowledge 时不装配路由与 manager。 图谱构建拥有提交准入与投影锁，worker 独立消费 action。 让 AI 回答公司制度，为什么不能把 PDF 直接塞进提示词？ 企业知识不是「塞给模型的一段文本」，而是一条从解析、索引、检索到引用的可追踪链路。可信，来自每一步都能回指原文。 说清文档入库与在线检索是两条不同的链路 理解混合检索与引用为什么必须绑定原文位置 知道图谱构建与 RAG 评估各自解决什么问题 入库与检索是两条链路，中间隔着后台作业 混合检索 + 重排，比单一向量召回更稳 引用必须绑定文件身份与行范围 图谱与评估是知识能力的两个扩展面 检索不是搜索框 上传的文档先被解析成结构化的 Markdown，再切成块、生成向量，写入 Milvus；关键词索引与向量索引一起参与召回，最后重排。 用户提问时，系统召回的是「片段」，不是整份文件。片段带着文件身份和行号，才能支撑引用与核对。 入库是一条后台流水线 上传成功不等于可检索。文件先进入 MinIO 暂存，业务事务里登记目录、文件、幂等回执和后台作业，提交后才投递。 worker 领取解析作业，按格式选择 MinerU、Docling 或 OCR 引擎，生成 Markdown，再分块、索引。每一步都有状态，失败能定位到具体文件。 引用必须能回到原文 知识库返回的引用保留文件身份与行范围。前端可以把引用展开到原文，外部助手通过知识库 MCP 读取时也遵循同一套授权与引用结构。 这也是为什么 Yuxi 的知识能力既有内部 Agent 调用，也有对外的 MCP：协议不同，但权限交集的检查是同一件事。 图谱是另一条索引 从已索引的文档块中抽取实体与关系，可以构建 Neo4j 知识图谱，用于关系探索与多跳问题。图谱构建同样是一条后台作业，有提交准入与投影锁。 此外还有 RAG 评估：用自己的问答集比较检索与生成效果。它不直接服务用户，而是帮助管理员判断「这套知识配置到底好不好」。 文档上传后，为什么不能立刻被检索到？ 上传只是暂存；检索依赖解析与索引完成。 引用的核心价值是什么？ 引用把答案与原文位置绑定，支持核对与审计。",
     "route": "/modules/knowledge"
   },
   {
@@ -622,9 +628,11 @@
       "身份与权限",
       "ActorScope",
       "OIDC",
-      "API Key"
+      "API Key",
+      "前端守卫只负责体验，后端才是最终边界",
+      "JWT / API Key / App / end_user 最终收敛为 ActorScope"
     ],
-    "text": "Human、App 与 end_user 的统一 ActorScope 后端权限检查始终是最终边界；企业登录与外部工具接入分别消费标准 OIDC / MCP 协议。 维护用户、部门、权限、凭据与 OIDC 账号用例。 校验 Public API Key，解析 App 与 end_user 身份，并转换为完整 ActorScope。 为知识库、工具与智能体提供资源级权限筛选。 提供可选的 OIDC 身份签发端，限定显式登记的静态客户端。 JWT 或 API Key 身份转为完整 ActorScope，再交给业务用例。 前端守卫只负责页面体验，后端权限检查是最终边界。 内部 Agent 使用 Knowledge SDK Auth，按可信运行用户与会话签发五分钟凭据。 MCP OAuth 回调绑定用户、浏览器与配置修订，由当前 JWT 用户确认后发布。",
+    "text": "Human、App 与 end_user 的统一 ActorScope 后端权限检查始终是最终边界；企业登录与外部工具接入分别消费标准 OIDC / MCP 协议。 维护用户、部门、权限、凭据与 OIDC 账号用例。 校验 Public API Key，解析 App 与 end_user 身份，并转换为完整 ActorScope。 为知识库、工具与智能体提供资源级权限筛选。 提供可选的 OIDC 身份签发端，限定显式登记的静态客户端。 JWT 或 API Key 身份转为完整 ActorScope，再交给业务用例。 前端守卫只负责页面体验，后端权限检查是最终边界。 内部 Agent 使用 Knowledge SDK Auth，按可信运行用户与会话签发五分钟凭据。 MCP OAuth 回调绑定用户、浏览器与配置修订，由当前 JWT 用户确认后发布。 同一个智能体，为什么不同的人问同一句话，会看到不同的资料？ 身份系统的目标不是「让登录通过」，而是让每一次读取、每一次工具出站都知道：现在是谁、代表谁、能拿到什么。 理解 JWT、API Key、App 与 end_user 如何收敛成 ActorScope 说清「共享智能体」为什么不等于「共享数据」 知道 MCP 出站为什么要带用户身份 前端守卫只负责体验，后端才是最终边界 JWT / API Key / App / end_user 最终收敛为 ActorScope 共享智能体不等于共享数据 MCP 出站要按用户复核身份与连接 页面守卫只负责体验 前端可以隐藏菜单、拦住路由，但它无法阻止有人直接调用 API。Yuxi 把最终的权限检查放在后端，前端只负责让体验更顺。 这也是很多企业系统的分水岭：页面看起来有权限控制，并不代表数据真的被隔离。 一个请求先要变成 ActorScope 浏览器带来 JWT，外部系统带来 API Key；Public API 还可能代表一个 App 和一个 end_user。它们最终都会被解析成完整的 ActorScope：是谁、代表谁、能做什么。 业务用例拿到的不是「一个 token」，而是已经校验过的身份上下文。这样权限判断就不会散落在每个路由里。 权限是交集，不是继承 智能体可以被共享，知识库也可以被共享，但「当前用户能看到哪些文档」仍要按用户、部门与资源权限计算交集。 内部 Agent 调用知识库时，会按可信运行用户与会话签发短时凭据；知识服务每次调用都复核权限交集，而不是相信调用方。 工具也要带身份出门 MCP 连接归属于用户，出站前要复核当前用户、配置与连接。知识库 MCP 也遵循同样的原则：外部客户端用 API Key，内部 Agent 用短时凭据。 换句话说，权限不是进门时检查一次，而是每一次「向外拿东西」都要重新确认。 为什么说「前端权限守卫不是最终边界」？ 页面守卫改善体验；真正的授权必须在后端执行。 共享智能体后，知识检索权限如何决定？ 共享的是能力，不是数据权限；知识服务逐次复核当前用户的权限交集。",
     "route": "/modules/identity"
   },
   {
@@ -743,9 +751,11 @@
       "UserWorkspace",
       "Workdir",
       "Sandbox",
-      "Cube"
+      "Cube",
+      "Project 绑定持久 Workdir，路径映射统一",
+      "no-follow 与 fd-relative 防止越界"
     ],
-    "text": "Workdir、no-follow 文件边界与隔离执行环境 宿主文件访问经 fd-relative 校验；container 与 Cube 两条执行路径共享同一持久 Workdir。 提供 UserWorkspace 路径映射、no-follow 文件操作与 Workdir 生命周期。 为 Viewer、附件、Artifact、Run 与协作会话提供统一的持久路径解析。 管理 Cube 持久 VM 与 container 临时容器的执行后端。 按 UID 合并宿主写入与沙盒用量标记，执行软配额与空闲休眠。 每个用户拥有一个持久普通账号 VM，Workspace 与授权 Skills 共享宿主文件。 container 后端为每个 Run 懒创建临时容器；API / worker 只调用认证 HTTP。 达到软配额时拒绝文件上传，调度器保留等待启动的用户输入；用量回落后按原序派发。 用户 VM 在该用户无活动 Run 或操作时空闲休眠，Workdir 保留。",
+    "text": "Workdir、no-follow 文件边界与隔离执行环境 宿主文件访问经 fd-relative 校验；container 与 Cube 两条执行路径共享同一持久 Workdir。 提供 UserWorkspace 路径映射、no-follow 文件操作与 Workdir 生命周期。 为 Viewer、附件、Artifact、Run 与协作会话提供统一的持久路径解析。 管理 Cube 持久 VM 与 container 临时容器的执行后端。 按 UID 合并宿主写入与沙盒用量标记，执行软配额与空闲休眠。 每个用户拥有一个持久普通账号 VM，Workspace 与授权 Skills 共享宿主文件。 container 后端为每个 Run 懒创建临时容器；API / worker 只调用认证 HTTP。 达到软配额时拒绝文件上传，调度器保留等待启动的用户输入；用量回落后按原序派发。 用户 VM 在该用户无活动 Run 或操作时空闲休眠，Workdir 保留。 AI 写出的文件，为什么能出现在你的项目目录里，又不会越界？ 工作区把「文件在哪、谁能访问、在哪个环境执行」三件事拆开：Workdir 保证连续性，no-follow 保证边界，runner / VM 保证隔离。 理解 Workdir 为什么必须是一个稳定路径 说清 no-follow 文件操作解决什么问题 分清 Cube VM 与 sandbox-runner 两条执行路径 Project 绑定持久 Workdir，路径映射统一 no-follow 与 fd-relative 防止越界 container 与 Cube 是两条执行路径 配额与休眠让资源可控但不丢工作 文件需要一个稳定的「家」 会话的产物不能散落在临时目录里。每个 Project 绑定一个 `workdir_path`，Thread 保存不可变的 project_id，Viewer、附件、Artifact、Run 与协作会话都从同一套路径映射取文件。 managed Project 由服务端创建，linked Project 绑定用户已有的目录。无论哪种，执行结束后文件都还在，下一次任务还能继续使用。 路径安全不是字符串判断 只检查 `../` 是不够的：符号链接、竞态和跨用户目录都可能绕过字符串校验。Yuxi 使用 no-follow 与 fd-relative 文件操作，把访问限制在已打开目录的真实边界内。 换句话说，系统不是问「这个路径看起来合法吗」，而是问「这个文件句柄真的在允许的目录里吗」。 执行环境要隔离 Yuxi 支持两条执行路径。container 后端由独立的 `sandbox-runner` 持有 Docker socket，为每个 Run 懒创建临时容器；API 与 worker 只通过认证 HTTP 调用它。 Cube 后端则为每个用户准备一个持久 Linux / KVM VM，Workspace 与授权 Skills 共享宿主文件。两条路径共享同一个持久 Workdir，但隔离方式不同。 配额与休眠 宿主写入与沙盒用量按 UID 合并统计，worker 周期扫描有标记的目录并保存快照。达到软配额时，上传会被拒绝，调度器会保留等待启动的输入。 当用户没有活动 Run 或操作时，持久 VM 可以空闲休眠；Workdir 仍然保留。这样既控制资源，又不牺牲连续性。 no-follow 文件操作主要防止什么？ no-follow 避免跟随符号链接跳出工作区边界。 关于 sandbox-runner，哪种说法正确？ 把 Docker socket 关在独立进程里，缩小攻击面并集中管理容器。",
     "route": "/modules/workspace"
   },
   {
@@ -922,9 +932,11 @@
       "后台作业",
       "定时任务",
       "ARQ",
-      "lease"
+      "lease",
+      "业务事务提交后才 dispatch",
+      "Job 行是事实，ARQ 是通道"
     ],
-    "text": "三套共享 PostgreSQL 事实与 ARQ 投递的后台机制 Agent 生命周期、用户定时任务与后台作业状态模型不同，不合并事实，但共享租约与投递模式。 登记后台作业的 job_type、handler_version 与 payload，事务提交后投递。 worker 通过唯一 owner、heartbeat 与 lease 领取并执行作业，限制并发槽位。 维护用户自建 Agent 的定时任务定义与 occurrence，到期向目标会话提交 Input。 处理取消意图、失联维护与 PostgreSQL pending 行的周期补发。 业务 service 登记持久 job_type + handler_version + payload，事务提交后 dispatch。 JobTracker 内部直接使用持久记录，HTTP 观察按白名单序列化，列表不生成结果详情。 取消先保存请求，由执行方在安全检查点响应；进度与终态属于执行方。 后台作业 PG claim 上限为 4，不能占满 AgentRun 容量。",
+    "text": "三套共享 PostgreSQL 事实与 ARQ 投递的后台机制 Agent 生命周期、用户定时任务与后台作业状态模型不同，不合并事实，但共享租约与投递模式。 登记后台作业的 job_type、handler_version 与 payload，事务提交后投递。 worker 通过唯一 owner、heartbeat 与 lease 领取并执行作业，限制并发槽位。 维护用户自建 Agent 的定时任务定义与 occurrence，到期向目标会话提交 Input。 处理取消意图、失联维护与 PostgreSQL pending 行的周期补发。 业务 service 登记持久 job_type + handler_version + payload，事务提交后 dispatch。 JobTracker 内部直接使用持久记录，HTTP 观察按白名单序列化，列表不生成结果详情。 取消先保存请求，由执行方在安全检查点响应；进度与终态属于执行方。 后台作业 PG claim 上限为 4，不能占满 AgentRun 容量。 一个 3 分钟的文档解析任务，为什么要交给「另一个进程」？ 后台机制的关键不是「异步」，而是「事实归谁」：Job 行、owner 与终态在 PostgreSQL，投递与取消只是通道。 理解后台作业与 Agent Run 是两套状态模型 说清 job 行、dispatch 与 worker 领取的关系 知道取消与定时任务分别怎样被处理 业务事务提交后才 dispatch Job 行是事实，ARQ 是通道 取消先保存意图，安全检查点响应 定时任务复用会话队列 请求之外的工作 知识解析、评估与图谱构建不适合放在 HTTP 请求里。业务 service 会在事务中登记一条 Job：类型、处理器版本、参数；事务提交后才 dispatch。 这保证「业务事实已提交」与「后台开始执行」有明确先后，不会出现任务跑了但业务回滚的情况。 谁在执行，谁负责 worker 从 registry 惰性加载领域 Handler，并通过唯一 owner、heartbeat 与 lease 领取作业。后台作业的 PG claim 上限是 4，避免占满 AgentRun 的容量。 job 行是事实，Redis / ARQ 只是投递通道。启动与周期 publisher 会补发 pending 行，所以投递失败不等于任务永远消失。 失败与取消要有方向 取消不是直接杀进程。系统先保存取消意图，由执行方在安全检查点响应；进度与终态属于执行方，领域 service 只负责判断业务失败。 知识文件中间态会绑定 BackgroundJob / attempt owner，失败 hook 与作业终态在同一事务里收敛文件错误态。 定时任务复用的是会话队列 用户自建的定时 Agent 不是另一套执行引擎。任务定义与 occurrence 独立持久化，到期时调度服务向目标会话提交一条 Input，随后复用统一的 Turn / Run 链路。 所以「定时触发」和「用户手动发消息」最终进入同一条运行主线，只是来源不同。 业务事务登记 Job 后，什么时候 dispatch？ 提交后投递，避免业务回滚但后台已执行。 定时任务到点后，最终进入哪条链路？ 定时 occurrence 会向目标会话提交 Input，之后与普通消息共用执行链路。",
     "route": "/modules/background-jobs"
   },
   {
@@ -1065,9 +1077,11 @@
     "keywords": [
       "会话状态按 Thread 持有；断线时读取 PostgreSQL 快照恢复，不从相邻 Run 推断结果。",
       "sessionRuntime",
-      "SSE 与快照恢复"
+      "SSE 与快照恢复",
+      "sessionRuntime 按 Thread 组织状态",
+      "事件流与 PostgreSQL 快照各司其职"
     ],
-    "text": "Vue 3 模块边界、Thread 运行时与 SSE 恢复 会话状态按 Thread 持有；断线时读取 PostgreSQL 快照恢复，不从相邻 Run 推断结果。 以 app / pages / modules / shared / apis 分层约束前端依赖方向。 sessionRuntime 按 Thread 持有授权详情与共享 item 投影，共用 reducer 与单个运行订阅。 ThreadTimeline 负责首读、滚动与分页；sessionInput 负责冻结提交、幂等重试与接收交接。 filePreviewSession 管理预览标签、缓存与对象 URL 的生命周期。 模块不能依赖 app / pages，shared 不能依赖业务模块或 API，由 ESLint 检查别名与动态导入。 ThreadTimeline 拥有首读、滚动与分页触发；普通历史与指定 Turn 使用各自读取范围。 预览加载器只向仍属于当前请求的缓存项发布结果，失效请求回收自己的 URL。 新 TypeScript 逻辑经 strict 类型检查，build 先执行 typecheck。",
+    "text": "Vue 3 模块边界、Thread 运行时与 SSE 恢复 会话状态按 Thread 持有；断线时读取 PostgreSQL 快照恢复，不从相邻 Run 推断结果。 以 app / pages / modules / shared / apis 分层约束前端依赖方向。 sessionRuntime 按 Thread 持有授权详情与共享 item 投影，共用 reducer 与单个运行订阅。 ThreadTimeline 负责首读、滚动与分页；sessionInput 负责冻结提交、幂等重试与接收交接。 filePreviewSession 管理预览标签、缓存与对象 URL 的生命周期。 模块不能依赖 app / pages，shared 不能依赖业务模块或 API，由 ESLint 检查别名与动态导入。 ThreadTimeline 拥有首读、滚动与分页触发；普通历史与指定 Turn 使用各自读取范围。 预览加载器只向仍属于当前请求的缓存项发布结果，失效请求回收自己的 URL。 新 TypeScript 逻辑经 strict 类型检查，build 先执行 typecheck。 页面刷新后，为什么还能接上正在运行的任务？ 前端的实时体验建立在两个来源上：事件流让状态「看起来在动」，持久快照让状态「确实是那样」。两者不能互相替代。 理解 sessionRuntime 为什么按 Thread 管理状态 分清实时事件流与正式消息历史 知道文件预览缓存为什么必须随会话释放 sessionRuntime 按 Thread 组织状态 事件流与 PostgreSQL 快照各司其职 提交要冻结、幂等、可交接 预览缓存随会话与身份释放 会话状态按 Thread 管理 前端不是围绕「一个页面」组织状态，而是围绕 Thread。`sessionRuntime` 持有授权详情与共享 item 投影，普通历史与指定 Turn 使用各自的读取范围，但共用 reducer 与运行订阅。 这样切换页面、重连、打开另一个会话时，不会把两个 Thread 的事件混在一起。 事件流与正式历史是两套视图 运行中的增量通过 Redis Stream / SSE 推送，用于实时展示；正式历史来自 PostgreSQL 快照。逻辑 event_id 与恢复 cursor 分开保存。 断线或事件过期时，客户端读取快照恢复，而不是从相邻 Run 推断结果。 输入提交要冻结、幂等、可交接 sessionInput 负责冻结提交、幂等重试与接收交接。用户点一次发送，即使网络重试，也只应该生成一次接收事实。 会话工作区把协作导航、队列、审批与文件面板拆开，根成员与普通成员共享同一个 Thread 视图。 文件预览是会话作用域 filePreviewSession 管理预览标签、缓存与对象 URL，并随 Thread、登录身份和视图作用域释放。失效请求不会把结果发布到新会话。 这些细节决定了「刷新后还能接上」不是魔法，而是一套有明确生命周期的状态管理。 SSE 断线后，前端恢复状态的正确依据是什么？ 快照是权威历史，cursor 负责事件接续。 filePreviewSession 的生命周期应该跟什么绑定？ 预览缓存必须随会话与身份释放，避免串数据与泄漏对象 URL。",
     "route": "/modules/frontend-session"
   },
   {
@@ -1197,9 +1211,11 @@
       "PostgreSQL 保存业务事实，Redis 承担投递与事件，对象、向量与图谱各归其存储边界。",
       "Milvus",
       "知识图谱",
-      "SSE 与快照恢复"
+      "SSE 与快照恢复",
+      "五种存储解决五种访问模式",
+      "PostgreSQL 是最终业务事实"
     ],
-    "text": "事实、投递、对象、向量与图谱的职责划分 PostgreSQL 保存业务事实，Redis 承担投递与事件，对象、向量与图谱各归其存储边界。 PostgreSQL 保存业务数据、知识元数据、持久 Input 队列、Turn / Run 与 LangGraph checkpoint。 Redis 提供 ARQ 投递、运行事件、取消信号与跨进程配置 / 模型缓存。 MinIO 保存附件草稿、知识库原始文件与对象数据。 Milvus 提供向量检索，Neo4j 保存知识图谱，OIDC 封装企业认证，observability 封装日志与 Langfuse。 企业认证中心由部署方 OIDC 服务提供；Yuxi 不保存 Keycloak 部署模板或认证数据库。 app-init 在 advisory lock 内建立或校验 Schema，再同步系统配置、内置供应商、Agent、MCP 与 Skill 来源。 基础设施只封装客户端；业务 key、事件语义与加密载荷留在对应模块。 Compose 服务包括 api、worker、frontend、postgres、redis、minio、milvus、etcd、graph、sandbox-runner、sandbox-image、mineru-api、storage-init、app-init。",
+    "text": "事实、投递、对象、向量与图谱的职责划分 PostgreSQL 保存业务事实，Redis 承担投递与事件，对象、向量与图谱各归其存储边界。 PostgreSQL 保存业务数据、知识元数据、持久 Input 队列、Turn / Run 与 LangGraph checkpoint。 Redis 提供 ARQ 投递、运行事件、取消信号与跨进程配置 / 模型缓存。 MinIO 保存附件草稿、知识库原始文件与对象数据。 Milvus 提供向量检索，Neo4j 保存知识图谱，OIDC 封装企业认证，observability 封装日志与 Langfuse。 企业认证中心由部署方 OIDC 服务提供；Yuxi 不保存 Keycloak 部署模板或认证数据库。 app-init 在 advisory lock 内建立或校验 Schema，再同步系统配置、内置供应商、Agent、MCP 与 Skill 来源。 基础设施只封装客户端；业务 key、事件语义与加密载荷留在对应模块。 Compose 服务包括 api、worker、frontend、postgres、redis、minio、milvus、etcd、graph、sandbox-runner、sandbox-image、mineru-api、storage-init、app-init。 为什么 Yuxi 同时需要 PostgreSQL、Redis、MinIO、Milvus 和 Neo4j？ 存储架构的关键不是「用了几个组件」，而是「谁能成为事实」。PostgreSQL 是账本，其他系统围绕它加速、存对象、建索引。 说清五种存储各自的事实边界 理解 checkpoint 与聊天历史为什么不是一回事 知道启动时 Schema 校验为什么重要 五种存储解决五种访问模式 PostgreSQL 是最终业务事实 Redis 是通道与缓存，不是账本 Schema 由 migrations / app-init 管理 事实、投递、对象、向量、关系各归其位 PostgreSQL 保存业务数据、知识元数据、持久 Input 队列、Turn / Run 以及 LangGraph checkpoint；Redis 负责 ARQ 投递、运行事件、取消与缓存。 MinIO 保存附件与原件，Milvus 保存向量索引，Neo4j 保存知识图谱关系。每一种存储解决一种访问模式，而不是互相替代。 PostgreSQL 是最终事实 Run 的终态、消息、artifact 与审计都落在 PostgreSQL。checkpoint 也在 PostgreSQL，但它保存的是执行图状态，不等于用户能看到的聊天历史。 所以「恢复执行」和「展示历史」读取的是不同的东西，不能互相冒充。 Redis 是加速带，不是账本 Redis 让投递、取消与事件推送更快，但它可以丢、可以过期。真正需要恢复时，系统回到 PostgreSQL 读取事实。 这也是为什么 pending Run 是持久投递意图，而不是一条容易消失的队列消息。 启动与 Schema 的顺序 app-init 在 PostgreSQL advisory lock 内先建立或校验 Schema，再同步系统配置、内置供应商、Agent、MCP 与 Skill 来源。API 与 worker 等待它成功后再启动。 空库基线由 Schema 版本常量定义；版本不匹配时初始化失败。存量库需要按部署指南离线迁移，而不是让运行进程自动改表。 哪一项最适合保存在 Redis？ Redis 适合通道与缓存；终态与原始文件各归 PostgreSQL / MinIO。 checkpoint 与聊天历史的关系是？ 二者用途不同，不能互相替代。",
     "route": "/modules/data-infra"
   },
   {
@@ -1348,7 +1364,7 @@
     "id": "flow:chat-roundtrip",
     "type": "flow",
     "title": "一次对话的完整链路",
-    "subtitle": "用户在会话工作台发送一条消息，得到流式输出或人工审批等待。",
+    "subtitle": "从按下回车到看到第一个字，中间到底发生了几次「提交」？",
     "keywords": [
       "Agent 运行链路与调度",
       "前端会话工作区",
@@ -1356,7 +1372,7 @@
       "工作区与沙盒执行",
       "数据与基础设施层"
     ],
-    "text": "接收事实、调度事实与执行事实分属三个事务边界；worker 只在取得 lease 后执行，SSE 事件与 PostgreSQL 快照共同支撑前端恢复。 收集输入并提交 SessionThreadView 收集文本、图片、附件、模型与审批配置，agent_api.js 调用 Public Session API。 身份转为 ActorScope JWT 或 API Key 被解析为完整 ActorScope，连同有序消息与配置交给 inputs 用例。 持久化 Input 与 Receipt 锁定 Thread，验证作用域与幂等回执，保存 Input 原始内容、提交级文件引用并绑定附件。 原子创建 Turn 与首个 Run 在线程锁下领取就绪队头，创建 Turn、pending Run 与正式 Message；follow-up 单条 FIFO，steer 优先。 提交后经 ARQ 投递 owning transaction 提交后才投递 pending Run；恢复扫描可补投未成功投递的同一个 Run。 取得 Run lease 并准备 Context 核验输入、执行用户与 Workdir 授权，启动心跳续租，准备 Context 并提交 write-once 运行清单。 LangGraph 执行模型与工具循环 Agent 后端组合 Workdir、Skills、插件、MCP、审批与摘要能力，中间件执行模型和工具策略。 工具调用与人工审批 BaseTool 回调发布开始与进度；需要审批时中断等待，普通工具循环保持同一 Run。 安全边界消费 steer 工具批次与 checkpoint 之后消费 steer，旧 Run yielded，同一 Turn 创建下一 Run 接续。 收敛结果并推送 / 恢复 owner 在数据库事务中收敛 Run 与 Turn；事件经 Redis/SSE 推送，断线时客户端读 PostgreSQL 快照恢复。",
+    "text": "接收事实、调度事实与执行事实分属三个事务边界；worker 只在取得 lease 后执行，SSE 事件与 PostgreSQL 快照共同支撑前端恢复。 收集输入并提交 SessionThreadView 收集文本、图片、附件、模型与审批配置，agent_api.js 调用 Public Session API。 身份转为 ActorScope JWT 或 API Key 被解析为完整 ActorScope，连同有序消息与配置交给 inputs 用例。 持久化 Input 与 Receipt 锁定 Thread，验证作用域与幂等回执，保存 Input 原始内容、提交级文件引用并绑定附件。 原子创建 Turn 与首个 Run 在线程锁下领取就绪队头，创建 Turn、pending Run 与正式 Message；follow-up 单条 FIFO，steer 优先。 提交后经 ARQ 投递 owning transaction 提交后才投递 pending Run；恢复扫描可补投未成功投递的同一个 Run。 取得 Run lease 并准备 Context 核验输入、执行用户与 Workdir 授权，启动心跳续租，准备 Context 并提交 write-once 运行清单。 LangGraph 执行模型与工具循环 Agent 后端组合 Workdir、Skills、插件、MCP、审批与摘要能力，中间件执行模型和工具策略。 工具调用与人工审批 BaseTool 回调发布开始与进度；需要审批时中断等待，普通工具循环保持同一 Run。 安全边界消费 steer 工具批次与 checkpoint 之后消费 steer，旧 Run yielded，同一 Turn 创建下一 Run 接续。 收敛结果并推送 / 恢复 owner 在数据库事务中收敛 Run 与 Turn；事件经 Redis/SSE 推送，断线时客户端读 PostgreSQL 快照恢复。 从按下回车到看到第一个字，中间到底发生了几次「提交」？ 一次对话不是一条线性的函数调用，而是「接收事实 → 调度一轮 → 执行一段 → 收敛终态」四类事务的接力。流式只是这条接力在界面上的投影。 按顺序说清一次对话的 10 个关键步骤 分清接收事务、调度事务与执行事务 理解 SSE 与快照恢复如何配合 接收事实先于调度与执行 pending Run 是持久投递意图 worker 取得 lease 才能执行 SSE 负责实时，快照负责恢复 先接收，再执行 前端提交消息后，接入层先把身份转成 ActorScope，再保存 Input、Receipt 与附件绑定。配置在这一刻冻结。 只有接收事务提交成功，调度器才会领取输入，创建 Turn、首个 Run 与正式消息。 这一步的顺序非常关键：先有事实，后有执行。 投递与执行是两段 pending Run 通过 ARQ 投递给 worker。worker 必须取得 lease，核验用户与 Workdir，启动心跳，准备 Context，然后进入 LangGraph。 执行期间，工具调用与审批都在同一个 Run 或同一 Turn 的安全边界内处理；模型输出通过事件流实时推送。 终态收敛与恢复 完成、失败或取消时，owner 在数据库事务中收敛 Run 与 Turn，并指向明确的 result Run 与 output Message。 前端断线后读取 PostgreSQL 快照恢复；事件流中的 cursor 只负责接续增量，不替代终态。 一次对话中，最先提交的事实是什么？ 接收事实先落库，调度与执行随后发生。 worker 执行 Run 前必须取得什么？ lease 保证执行所有权唯一，并支撑心跳与失联判断。",
     "route": "/flows/chat-roundtrip"
   },
   {
@@ -1484,13 +1500,13 @@
     "id": "flow:document-ingest",
     "type": "flow",
     "title": "文档入库与检索链路",
-    "subtitle": "管理员上传文档或接入外部资料库，成员提问时检索并回到原文。",
+    "subtitle": "上传一份 PDF 后，为什么不能立刻搜到它？",
     "keywords": [
       "知识库 RAG 与知识图谱",
       "后台任务与定时调度",
       "数据与基础设施层"
     ],
-    "text": "入库是上传 → 暂存 → 解析 → 分块 → 索引的后台作业链路；检索是向量与关键词混合召回后的权限内结果装配。 上传 / URL / 工作区原件 路由校验权限并适配响应；上传对象在请求内转为字节或借用的二进制流，不在请求对象外保存。 哈希去重与 MinIO 暂存 uploads 用例共用上传、URL 与工作区原件的哈希及独立 MinIO 暂存。 事务内发布目录、文件与作业 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 worker 领取解析作业 worker 通过 owner、heartbeat 与 lease 执行已登记作业，失败时调用领域 failure hook 收敛文件状态。 格式解析为 Markdown 目录 infrastructure/document_parsing 生成完整本地 Markdown 目录，engine 按配置选择 MinerU、OCR 等实现。 语义分块 chunking/dispatcher 与预设按文档类型与配置切分，保留标题与位置信息。 向量化写入 Milvus embedding 与 Milvus 存储适配写入向量索引；图谱构建另走提交准入与 Job。 向量 + 关键词混合检索 retrieval 用例执行混合召回与重排，可见性由 knowledge access 解析。 引用回到原文 引用保留文件身份与行范围，Agent 或知识库 MCP 在授权范围内返回并可核对原文。",
+    "text": "入库是上传 → 暂存 → 解析 → 分块 → 索引的后台作业链路；检索是向量与关键词混合召回后的权限内结果装配。 上传 / URL / 工作区原件 路由校验权限并适配响应；上传对象在请求内转为字节或借用的二进制流，不在请求对象外保存。 哈希去重与 MinIO 暂存 uploads 用例共用上传、URL 与工作区原件的哈希及独立 MinIO 暂存。 事务内发布目录、文件与作业 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 worker 领取解析作业 worker 通过 owner、heartbeat 与 lease 执行已登记作业，失败时调用领域 failure hook 收敛文件状态。 格式解析为 Markdown 目录 infrastructure/document_parsing 生成完整本地 Markdown 目录，engine 按配置选择 MinerU、OCR 等实现。 语义分块 chunking/dispatcher 与预设按文档类型与配置切分，保留标题与位置信息。 向量化写入 Milvus embedding 与 Milvus 存储适配写入向量索引；图谱构建另走提交准入与 Job。 向量 + 关键词混合检索 retrieval 用例执行混合召回与重排，可见性由 knowledge access 解析。 引用回到原文 引用保留文件身份与行范围，Agent 或知识库 MCP 在授权范围内返回并可核对原文。 上传一份 PDF 后，为什么不能立刻搜到它？ 文档入库是一条有阶段的流水线：接收、解析、索引是三种不同事实。把阶段分开，失败才可定位，引用才可信。 说清上传、解析、分块、索引、检索五个阶段 理解后台作业在入库中的位置 知道引用是如何回到原文的 上传只是接收，不等于可检索 解析与索引由后台作业执行 混合检索依赖向量与关键词两路召回 引用绑定文件身份与行范围 先收下原件 上传、URL 或工作区原件先经过哈希去重与 MinIO 暂存。此时文件只是被接收，还没有被理解。 目录与导入 service 在同一事务中发布目录、文件、幂等回执与作业，提交后才投递。 解析与分块 worker 领取解析作业，按格式选择 MinerU、Docling 或 OCR 引擎，生成完整 Markdown。随后分块器按文档结构与预设切分，保留标题与位置。 中间态绑定作业与 attempt owner，失败 hook 与终态在同一事务里收敛，避免文件长期卡在「解析中」。 索引与检索 块被向量化写入 Milvus，同时保留关键词索引。检索时混合召回、重排，再按当前用户权限过滤。 引用保留文件身份与行范围；图谱构建是另一条作业，从已索引块抽取实体关系写入 Neo4j。 文档入库中，哪一步由后台作业执行？ 解析与索引耗时且可恢复，因此交给后台作业。 检索结果为什么需要引用？ 引用把答案与原文位置绑定，支持核对与审计。",
     "route": "/flows/document-ingest"
   },
   {
@@ -1603,13 +1619,13 @@
     "id": "flow:approval-wait",
     "type": "flow",
     "title": "人工审批与等待恢复",
-    "subtitle": "工具调用需要成员确认，或智能体向成员提出结构化问题。",
+    "subtitle": "让 AI 执行命令前，为什么值得打断它？",
     "keywords": [
       "Agent 运行链路与调度",
       "工作区与沙盒执行",
       "身份、权限与企业认证"
     ],
-    "text": "等待不是新对话：等待点绑定具体 Run，确认后在同一 Turn 创建下一段 Run，历史与上下文保持连续。 工具批次请求审批 HumanInTheLoopMiddleware 在下一次工具执行前生成审批请求与待执行命令。 Run interrupted，Turn waiting 当前 Run 进入 interrupted，Turn 进入 waiting，并保存绑定该 Run 的等待点。 对话内展示审批卡片 等待期间拒绝普通消息；成员可查看命令、回答问题或处理审批。 提交审批结果 结构化回答或审批结果作为新的 Input 接收，绑定等待点。 同一 Turn 创建新 Run 消费等待点后沿当前 Turn 产生下一段 Run，而不是新建 Turn。 恢复或拒绝执行 恢复后继续工具批次；拒绝则按工具错误路径收敛，结果仍归当前 Turn。",
+    "text": "等待不是新对话：等待点绑定具体 Run，确认后在同一 Turn 创建下一段 Run，历史与上下文保持连续。 工具批次请求审批 HumanInTheLoopMiddleware 在下一次工具执行前生成审批请求与待执行命令。 Run interrupted，Turn waiting 当前 Run 进入 interrupted，Turn 进入 waiting，并保存绑定该 Run 的等待点。 对话内展示审批卡片 等待期间拒绝普通消息；成员可查看命令、回答问题或处理审批。 提交审批结果 结构化回答或审批结果作为新的 Input 接收，绑定等待点。 同一 Turn 创建新 Run 消费等待点后沿当前 Turn 产生下一段 Run，而不是新建 Turn。 恢复或拒绝执行 恢复后继续工具批次；拒绝则按工具错误路径收敛，结果仍归当前 Turn。 让 AI 执行命令前，为什么值得打断它？ 审批不是把流程打断，而是把「准备执行的事实」交给用户确认。等待点绑定 Run，确认后同一 Turn 继续，所以上下文不会丢。 理解审批中断发生在哪个执行位置 说清等待点与 Run 的绑定关系 知道确认后为什么仍在同一个 Turn 内恢复 审批发生在工具批次之前 Run interrupted、Turn waiting，等待点绑定 Run 确认后同一 Turn 创建新 Run 拒绝按受控错误路径收敛 在工具执行前停下 HumanInTheLoopMiddleware 在工具批次前生成审批请求，列出准备执行的命令。当前 Run 进入 interrupted，Turn 进入 waiting。 这不是异常，而是一种受控的暂停。系统把「准备做什么」变成用户可以确认的事实。 等待点属于具体 Run 等待点绑定到发起审批的 Run，而不是悬空在对话里。用户在等待期间不能发送普通消息，避免上下文错位。 前端展示审批卡片；用户可以查看命令、回答问题，或者拒绝执行。 确认后，同一 Turn 继续 用户确认后，系统消费等待点，在同一 Turn 内创建下一段 Run。拒绝则走工具错误路径收敛，结果仍属于当前 Turn。 这样「等待」不会变成一次新对话，也不会丢失前面已经发生的上下文。 审批等待时，Turn 处于什么状态？ Run interrupted，Turn waiting；等待点绑定当前 Run。 用户确认后，执行如何继续？ 同一 Turn 保持上下文连续，新 Run 继续执行。",
     "route": "/flows/approval-wait"
   },
   {
@@ -1685,13 +1701,13 @@
     "id": "flow:background-schedule",
     "type": "flow",
     "title": "后台作业与定时任务",
-    "subtitle": "知识解析、评估、图谱构建与用户自建定时任务在请求之外执行。",
+    "subtitle": "凌晨自动跑的分析任务，和用户点下按钮的任务，哪里不一样？",
     "keywords": [
       "后台任务与定时调度",
       "知识库 RAG 与知识图谱",
       "数据与基础设施层"
     ],
-    "text": "三套机制共享 PostgreSQL 事实与 Redis/ARQ 投递模式，但各自拥有独立状态模型与执行槽。 事务内登记 Job service 登记持久 job_type + handler_version + payload，业务终态与登记同事务。 提交后 dispatch owning transaction 提交后通过 dispatch 入口投递；启动与周期 publisher 补发 pending 行。 领取并心跳续租 worker 从 registry 惰性加载领域 Handler，以唯一 owner、heartbeat 和 lease 执行。 领域 Handler 执行 知识解析、评估与图谱 action 分别执行；中间态绑定 BackgroundJob / attempt owner。 先保存取消意图 取消先持久化请求，由执行方在安全检查点响应，执行方拥有进度与终态。 到期提交 Input 调度服务锁定到期 occurrence，向目标会话提交 Input，随后由会话队列领取。 执行槽隔离 共享 ARQ worker 的执行槽由 Compose 配置，后台作业 PG claim 上限 4，不占满 AgentRun 容量。",
+    "text": "三套机制共享 PostgreSQL 事实与 Redis/ARQ 投递模式，但各自拥有独立状态模型与执行槽。 事务内登记 Job service 登记持久 job_type + handler_version + payload，业务终态与登记同事务。 提交后 dispatch owning transaction 提交后通过 dispatch 入口投递；启动与周期 publisher 补发 pending 行。 领取并心跳续租 worker 从 registry 惰性加载领域 Handler，以唯一 owner、heartbeat 和 lease 执行。 领域 Handler 执行 知识解析、评估与图谱 action 分别执行；中间态绑定 BackgroundJob / attempt owner。 先保存取消意图 取消先持久化请求，由执行方在安全检查点响应，执行方拥有进度与终态。 到期提交 Input 调度服务锁定到期 occurrence，向目标会话提交 Input，随后由会话队列领取。 执行槽隔离 共享 ARQ worker 的执行槽由 Compose 配置，后台作业 PG claim 上限 4，不占满 AgentRun 容量。 凌晨自动跑的分析任务，和用户点下按钮的任务，哪里不一样？ 定时任务不是另一套执行引擎，而是「在另一个时间点提交一条消息」；后台作业则是另一类事实模型。共享基础设施，但绝不混用状态与容量。 分清定时任务、后台作业与 AgentRun 理解 occurrence 与 Input 的关系 知道容量隔离为什么重要 定时任务提交 Input，复用 AgentRun 链路 后台作业有独立 Job 行与 Handler 共享 worker 但容量隔离 取消影响后续执行，不改写已发生事实 定时任务只是另一个入口 用户自建的定时 Agent 有独立的任务定义与 occurrence。到期后，调度服务锁定 occurrence，向目标会话提交 Input。 之后的事情与用户手动发消息完全一样：会话队列领取、创建 Turn 与 Run、worker 执行。 后台作业是另一类任务 知识解析、评估、图谱构建使用 Job 行与领域 Handler；它们不创建对话 Turn，也不需要模型回答。 两类任务共享 PostgreSQL 事实与 Redis / ARQ 投递模式，但状态模型和执行槽是分开的。 容量隔离防止互相拖垮 共享 ARQ worker 的执行槽由 Compose 配置；后台作业 PG claim 上限为 4，不能占满 AgentRun 的容量。 当后台任务很多时，聊天仍然要能及时响应。容量隔离是「同一套基础设施，不同优先级」的具体实现。 定时任务到点后，第一步应该做什么？ 提交 Input 后复用统一的会话执行链路。 为什么要限制后台作业的 PG claim 数量？ 容量隔离让长任务与交互任务互不拖垮。",
     "route": "/flows/background-schedule"
   },
   {

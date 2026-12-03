@@ -31,6 +31,52 @@ export interface Highlight {
   route: string;
 }
 
+export interface LessonStation {
+  title: string;
+  paragraphs: string[];
+  points?: string[];
+  callout?: { label: string; text: string };
+  figure?: { src: string; alt: string; caption: string };
+}
+
+export interface LessonQuiz {
+  question: string;
+  options: string[];
+  answer: number;
+  explain: string;
+}
+
+export interface LessonData {
+  number: string;
+  volume: string;
+  volumeTitle: string;
+  minutes: number;
+  level: string;
+  openingQuestion: string;
+  think: { prompt: string; reveal: string };
+  goals: string[];
+  stations: LessonStation[];
+  mistakes: { wrong: string; right: string }[];
+  quiz: LessonQuiz[];
+  takeaway: string;
+  learned: string[];
+  nextQuestion: string;
+}
+
+export interface CourseMethodStep {
+  num: string;
+  title: string;
+  text: string;
+}
+
+export interface CourseData {
+  title: string;
+  subtitle: string;
+  method: CourseMethodStep[];
+  quote: string;
+  mapIntro: string;
+}
+
 export interface LayerHint {
   id: string;
   index: string;
@@ -50,6 +96,7 @@ export interface SiteData {
   stack: { name: string; role: string; group: string }[];
   layersHint: LayerHint[];
   principles: string[];
+  course: CourseData;
   counts: {
     domains: number;
     pyFiles: number;
@@ -88,6 +135,7 @@ export interface ModuleData {
   mediaIds: string[];
   docs: ModuleDoc[];
   concepts: string[];
+  lesson: LessonData;
 }
 
 export interface FlowStep {
@@ -105,6 +153,7 @@ export interface FlowData {
   summary: string;
   relatedModules: string[];
   steps: FlowStep[];
+  lesson: LessonData;
 }
 
 export interface ArchLayer {
@@ -143,6 +192,7 @@ export interface ArchitectureData {
   layers: ArchLayer[];
   nodes: ArchNode[];
   edges: ArchEdge[];
+  lesson: LessonData;
 }
 
 export interface TreeNode {

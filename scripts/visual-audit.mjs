@@ -42,7 +42,7 @@ async function main() {
     { path: '/', name: 'overview', widths: [1600, 1440, 1024, 390] },
     { path: '/architecture', name: 'architecture', widths: [1440, 1024, 390] },
     { path: '/modules', name: 'modules', widths: [1440] },
-    { path: '/modules/agent-runtime', name: 'module-agent-runtime', widths: [1440, 390] },
+    { path: '/modules/agent-runtime', name: 'module-agent-runtime', widths: [1440, 1024, 390] },
     { path: '/modules/knowledge', name: 'module-knowledge', widths: [1440] },
     { path: '/flows', name: 'flows', widths: [1440] },
     { path: '/flows/chat-roundtrip', name: 'flow-chat-roundtrip', widths: [1440, 390] },
@@ -76,7 +76,7 @@ async function main() {
           sidebar: document.querySelector('.site-navbar')?.getBoundingClientRect().width ?? 0,
           toc: Boolean(document.querySelector('.toc')),
           fontLoaded: document.fonts.check('16px AlimamaShuHeiTi'),
-          content: document.querySelector('.course-main')?.getBoundingClientRect().width ?? 0,
+          content: document.querySelector('.page')?.getBoundingClientRect().width ?? 0,
         }));
         if (parseFloat(typo.body) < 16) failures.push(`正文字号 ${typo.body} < 16px`);
         if (!typo.h1.includes('Alimama')) failures.push('标题未使用 AlimamaShuHeiTi');
@@ -94,6 +94,45 @@ async function main() {
         await page.getByRole('tab', { name: '官方架构图' }).click();
         await page.waitForTimeout(500);
         await page.screenshot({ path: path.join(OUT, 'architecture-official.png') });
+      }
+
+      if (width === 1440 && shot.path === '/modules/agent-runtime') {
+        const think = page.getByRole('button', { name: '我想好了，看答案' });
+        if (await think.count()) {
+          await think.first().click();
+          await page.waitForTimeout(300);
+          const reveal = await page.locator('.think-reveal').count();
+          if (!reveal) failures.push('想一想答案未展开');
+        }
+        await page.locator('.quiz-card').first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.locator('.quiz-option').nth(2).click();
+        await page.getByRole('button', { name: '提交答案' }).first().click();
+        await page.waitForTimeout(300);
+        const quizResult = await page.locator('.quiz-result-label').first().innerText();
+        if (!quizResult.includes('回答正确')) failures.push(`测验反馈异常：${quizResult}`);
+        await page.screenshot({ path: path.join(OUT, 'lesson-quiz.png') });
+        await page.locator('.lesson-footer').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.getByRole('button', { name: '标记本课完成' }).first().click();
+        await page.waitForTimeout(400);
+        const progressText = await page.locator('.progress-head strong').first().innerText();
+        if (!progressText.startsWith('1/')) failures.push(`完成进度未更新：${progressText}`);
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForTimeout(700);
+        const persisted = await page.locator('.progress-head strong').first().innerText();
+        if (!persisted.startsWith('1/')) failures.push(`进度未持久化：${persisted}`);
+        await page.screenshot({ path: path.join(OUT, 'lesson-complete.png') });
+      }
+
+      if (width === 1440 && shot.path === '/') {
+        const nodes = await page.locator('.volume-node').count();
+        const rows = await page.locator('.course-list-row').count();
+        if (nodes < 15) failures.push(`学习地图节点不足：${nodes}`);
+        if (rows < 15) failures.push(`课程列表不足：${rows}`);
+        await page.locator('#course-map').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(OUT, 'landing-map.png') });
       }
 
       if (width === 1440 && shot.path === '/showcase') {

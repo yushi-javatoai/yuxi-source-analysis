@@ -113,7 +113,99 @@
           "frontend/src/modules/session/model/sessionRuntime.js"
         ]
       }
-    ]
+    ],
+    "lesson": {
+      "number": "10",
+      "volume": "III",
+      "volumeTitle": "运行链路",
+      "minutes": 9,
+      "level": "实战",
+      "openingQuestion": "从按下回车到看到第一个字，中间到底发生了几次「提交」？",
+      "think": {
+        "prompt": "为什么不能等模型全部答完，再一次性返回给用户？",
+        "reveal": "因为长任务会让用户长时间看不到反馈，也无法在中途审批或插话。流式只是表象，背后需要可恢复的持久状态。"
+      },
+      "goals": [
+        "按顺序说清一次对话的 10 个关键步骤",
+        "分清接收事务、调度事务与执行事务",
+        "理解 SSE 与快照恢复如何配合"
+      ],
+      "stations": [
+        {
+          "title": "先接收，再执行",
+          "paragraphs": [
+            "前端提交消息后，接入层先把身份转成 ActorScope，再保存 Input、Receipt 与附件绑定。配置在这一刻冻结。",
+            "只有接收事务提交成功，调度器才会领取输入，创建 Turn、首个 Run 与正式消息。",
+            "这一步的顺序非常关键：先有事实，后有执行。"
+          ]
+        },
+        {
+          "title": "投递与执行是两段",
+          "paragraphs": [
+            "pending Run 通过 ARQ 投递给 worker。worker 必须取得 lease，核验用户与 Workdir，启动心跳，准备 Context，然后进入 LangGraph。",
+            "执行期间，工具调用与审批都在同一个 Run 或同一 Turn 的安全边界内处理；模型输出通过事件流实时推送。"
+          ]
+        },
+        {
+          "title": "终态收敛与恢复",
+          "paragraphs": [
+            "完成、失败或取消时，owner 在数据库事务中收敛 Run 与 Turn，并指向明确的 result Run 与 output Message。",
+            "前端断线后读取 PostgreSQL 快照恢复；事件流中的 cursor 只负责接续增量，不替代终态。"
+          ],
+          "figure": {
+            "src": "/media/readme/long-task.webp",
+            "alt": "长任务执行状态",
+            "caption": "执行状态、工具步骤与等待点，都是持久事实在前端的投影。"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "wrong": "流式返回等于边算边存。",
+          "right": "事件推送与业务终态是两套提交；终态必须由 owner 在事务里收敛。"
+        },
+        {
+          "wrong": "消息显示了，任务就完成了。",
+          "right": "消息、事件与终态需要分别确认，恢复以快照为准。"
+        },
+        {
+          "wrong": "一次对话只有一个 Run。",
+          "right": "steer、审批和恢复都可能在同一 Turn 内产生新的 Run。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "一次对话中，最先提交的事实是什么？",
+          "options": [
+            "模型回答",
+            "Input 与 Receipt",
+            "Turn 终态",
+            "SSE 事件"
+          ],
+          "answer": 1,
+          "explain": "接收事实先落库，调度与执行随后发生。"
+        },
+        {
+          "question": "worker 执行 Run 前必须取得什么？",
+          "options": [
+            "模型 API Key",
+            "Run lease",
+            "前端 cookie",
+            "Milvus 索引"
+          ],
+          "answer": 1,
+          "explain": "lease 保证执行所有权唯一，并支撑心跳与失联判断。"
+        }
+      ],
+      "takeaway": "一次对话不是一条线性的函数调用，而是「接收事实 → 调度一轮 → 执行一段 → 收敛终态」四类事务的接力。流式只是这条接力在界面上的投影。",
+      "learned": [
+        "接收事实先于调度与执行",
+        "pending Run 是持久投递意图",
+        "worker 取得 lease 才能执行",
+        "SSE 负责实时，快照负责恢复"
+      ],
+      "nextQuestion": "如果消息里带了一份 PDF，检索并不是立刻就能用。文档要经过怎样的旅程？"
+    }
   },
   {
     "id": "document-ingest",
@@ -214,7 +306,98 @@
           "backend/yuxi/modules/knowledge/preview.py"
         ]
       }
-    ]
+    ],
+    "lesson": {
+      "number": "11",
+      "volume": "III",
+      "volumeTitle": "运行链路",
+      "minutes": 8,
+      "level": "实战",
+      "openingQuestion": "上传一份 PDF 后，为什么不能立刻搜到它？",
+      "think": {
+        "prompt": "如果解析失败了，用户应该看到「上传失败」，还是「入库失败」？",
+        "reveal": "两者是不同阶段的事实。上传成功代表原件已收下；入库失败代表解析或索引没有完成。状态必须分开表达。"
+      },
+      "goals": [
+        "说清上传、解析、分块、索引、检索五个阶段",
+        "理解后台作业在入库中的位置",
+        "知道引用是如何回到原文的"
+      ],
+      "stations": [
+        {
+          "title": "先收下原件",
+          "paragraphs": [
+            "上传、URL 或工作区原件先经过哈希去重与 MinIO 暂存。此时文件只是被接收，还没有被理解。",
+            "目录与导入 service 在同一事务中发布目录、文件、幂等回执与作业，提交后才投递。"
+          ]
+        },
+        {
+          "title": "解析与分块",
+          "paragraphs": [
+            "worker 领取解析作业，按格式选择 MinerU、Docling 或 OCR 引擎，生成完整 Markdown。随后分块器按文档结构与预设切分，保留标题与位置。",
+            "中间态绑定作业与 attempt owner，失败 hook 与终态在同一事务里收敛，避免文件长期卡在「解析中」。"
+          ]
+        },
+        {
+          "title": "索引与检索",
+          "paragraphs": [
+            "块被向量化写入 Milvus，同时保留关键词索引。检索时混合召回、重排，再按当前用户权限过滤。",
+            "引用保留文件身份与行范围；图谱构建是另一条作业，从已索引块抽取实体关系写入 Neo4j。"
+          ],
+          "figure": {
+            "src": "/media/readme/doc-ingest.webp",
+            "alt": "文档入库与解析状态",
+            "caption": "文档状态可追踪：上传、解析、索引分别有独立的阶段事实。"
+          }
+        }
+      ],
+      "mistakes": [
+        {
+          "wrong": "上传成功就代表可以检索。",
+          "right": "还需要解析、分块与索引完成。"
+        },
+        {
+          "wrong": "分块就是按固定页数切。",
+          "right": "分块会考虑文档结构与语义边界，并保留定位信息。"
+        },
+        {
+          "wrong": "引用只是答案末尾的一行来源。",
+          "right": "引用绑定文件与行范围，是核对与权限的一部分。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "文档入库中，哪一步由后台作业执行？",
+          "options": [
+            "用户点击上传",
+            "解析、分块与索引",
+            "打开知识库页面",
+            "输入搜索词"
+          ],
+          "answer": 1,
+          "explain": "解析与索引耗时且可恢复，因此交给后台作业。"
+        },
+        {
+          "question": "检索结果为什么需要引用？",
+          "options": [
+            "为了增加字数",
+            "为了让用户回到原文核对，并保留权限边界",
+            "为了减少模型调用",
+            "为了替代分块"
+          ],
+          "answer": 1,
+          "explain": "引用把答案与原文位置绑定，支持核对与审计。"
+        }
+      ],
+      "takeaway": "文档入库是一条有阶段的流水线：接收、解析、索引是三种不同事实。把阶段分开，失败才可定位，引用才可信。",
+      "learned": [
+        "上传只是接收，不等于可检索",
+        "解析与索引由后台作业执行",
+        "混合检索依赖向量与关键词两路召回",
+        "引用绑定文件身份与行范围"
+      ],
+      "nextQuestion": "有些工具调用需要人点头才能继续。这个「等待」是怎样做到不丢上下文、又能恢复的？"
+    }
   },
   {
     "id": "approval-wait",
@@ -284,7 +467,98 @@
           "backend/yuxi/modules/agents/runtime/middlewares"
         ]
       }
-    ]
+    ],
+    "lesson": {
+      "number": "12",
+      "volume": "III",
+      "volumeTitle": "运行链路",
+      "minutes": 7,
+      "level": "实战",
+      "openingQuestion": "让 AI 执行命令前，为什么值得打断它？",
+      "think": {
+        "prompt": "审批等待时，这条对话结束了吗？用户还能发普通消息吗？",
+        "reveal": "没有结束。Turn 进入 waiting，等待点绑定具体 Run；普通消息会被拒绝，直到用户做出审批或回答。"
+      },
+      "goals": [
+        "理解审批中断发生在哪个执行位置",
+        "说清等待点与 Run 的绑定关系",
+        "知道确认后为什么仍在同一个 Turn 内恢复"
+      ],
+      "stations": [
+        {
+          "title": "在工具执行前停下",
+          "paragraphs": [
+            "HumanInTheLoopMiddleware 在工具批次前生成审批请求，列出准备执行的命令。当前 Run 进入 interrupted，Turn 进入 waiting。",
+            "这不是异常，而是一种受控的暂停。系统把「准备做什么」变成用户可以确认的事实。"
+          ]
+        },
+        {
+          "title": "等待点属于具体 Run",
+          "paragraphs": [
+            "等待点绑定到发起审批的 Run，而不是悬空在对话里。用户在等待期间不能发送普通消息，避免上下文错位。",
+            "前端展示审批卡片；用户可以查看命令、回答问题，或者拒绝执行。"
+          ],
+          "figure": {
+            "src": "/media/readme/command-approval.webp",
+            "alt": "对话中的命令审批",
+            "caption": "审批卡片把待执行命令变成可确认的界面事实。"
+          }
+        },
+        {
+          "title": "确认后，同一 Turn 继续",
+          "paragraphs": [
+            "用户确认后，系统消费等待点，在同一 Turn 内创建下一段 Run。拒绝则走工具错误路径收敛，结果仍属于当前 Turn。",
+            "这样「等待」不会变成一次新对话，也不会丢失前面已经发生的上下文。"
+          ]
+        }
+      ],
+      "mistakes": [
+        {
+          "wrong": "等待就是这一轮结束了。",
+          "right": "等待属于同一个 Turn，确认后创建下一段 Run。"
+        },
+        {
+          "wrong": "用户拒绝就是系统故障。",
+          "right": "拒绝是受控结果，按工具错误路径收敛，不是异常崩溃。"
+        },
+        {
+          "wrong": "有了审批就不需要权限系统。",
+          "right": "审批是执行前的人工确认，权限仍然决定谁能发起、谁能看到。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "审批等待时，Turn 处于什么状态？",
+          "options": [
+            "completed",
+            "waiting",
+            "cancelled",
+            "pending"
+          ],
+          "answer": 1,
+          "explain": "Run interrupted，Turn waiting；等待点绑定当前 Run。"
+        },
+        {
+          "question": "用户确认后，执行如何继续？",
+          "options": [
+            "新建一个无关对话",
+            "在同一 Turn 内创建下一段 Run",
+            "重新上传所有附件",
+            "跳过工具直接回答"
+          ],
+          "answer": 1,
+          "explain": "同一 Turn 保持上下文连续，新 Run 继续执行。"
+        }
+      ],
+      "takeaway": "审批不是把流程打断，而是把「准备执行的事实」交给用户确认。等待点绑定 Run，确认后同一 Turn 继续，所以上下文不会丢。",
+      "learned": [
+        "审批发生在工具批次之前",
+        "Run interrupted、Turn waiting，等待点绑定 Run",
+        "确认后同一 Turn 创建新 Run",
+        "拒绝按受控错误路径收敛"
+      ],
+      "nextQuestion": "如果任务不是用户触发的，而是凌晨自动运行的呢？它又该怎样进入同一条运行主线？"
+    }
   },
   {
     "id": "background-schedule",
@@ -364,6 +638,97 @@
           "backend/yuxi/workers/arq.py"
         ]
       }
-    ]
+    ],
+    "lesson": {
+      "number": "13",
+      "volume": "III",
+      "volumeTitle": "运行链路",
+      "minutes": 7,
+      "level": "实战",
+      "openingQuestion": "凌晨自动跑的分析任务，和用户点下按钮的任务，哪里不一样？",
+      "think": {
+        "prompt": "定时任务到点时，应该直接跑 Agent，还是提交一条消息？",
+        "reveal": "提交一条消息。这样它就能复用统一的 Input / Turn / Run 链路，而不是另造一套执行引擎。"
+      },
+      "goals": [
+        "分清定时任务、后台作业与 AgentRun",
+        "理解 occurrence 与 Input 的关系",
+        "知道容量隔离为什么重要"
+      ],
+      "stations": [
+        {
+          "title": "定时任务只是另一个入口",
+          "paragraphs": [
+            "用户自建的定时 Agent 有独立的任务定义与 occurrence。到期后，调度服务锁定 occurrence，向目标会话提交 Input。",
+            "之后的事情与用户手动发消息完全一样：会话队列领取、创建 Turn 与 Run、worker 执行。"
+          ]
+        },
+        {
+          "title": "后台作业是另一类任务",
+          "paragraphs": [
+            "知识解析、评估、图谱构建使用 Job 行与领域 Handler；它们不创建对话 Turn，也不需要模型回答。",
+            "两类任务共享 PostgreSQL 事实与 Redis / ARQ 投递模式，但状态模型和执行槽是分开的。"
+          ],
+          "figure": {
+            "src": "/media/readme/system-monitor.webp",
+            "alt": "系统监控与后台作业",
+            "caption": "后台作业与 AgentRun 共享 worker，但容量与状态各自独立。"
+          }
+        },
+        {
+          "title": "容量隔离防止互相拖垮",
+          "paragraphs": [
+            "共享 ARQ worker 的执行槽由 Compose 配置；后台作业 PG claim 上限为 4，不能占满 AgentRun 的容量。",
+            "当后台任务很多时，聊天仍然要能及时响应。容量隔离是「同一套基础设施，不同优先级」的具体实现。"
+          ]
+        }
+      ],
+      "mistakes": [
+        {
+          "wrong": "定时任务就是后台作业。",
+          "right": "定时任务最终提交 Input 走 AgentRun；后台作业有自己的 Job 状态与 Handler。"
+        },
+        {
+          "wrong": "共享 worker 意味着共享状态。",
+          "right": "执行进程可以共享，状态模型与容量槽必须分开。"
+        },
+        {
+          "wrong": "取消定时任务会删除已产生的会话消息。",
+          "right": "取消影响后续 occurrence / 执行，不篡改已经发生的事实。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "定时任务到点后，第一步应该做什么？",
+          "options": [
+            "直接调用模型",
+            "向目标会话提交 Input",
+            "创建新的数据库",
+            "重启 worker"
+          ],
+          "answer": 1,
+          "explain": "提交 Input 后复用统一的会话执行链路。"
+        },
+        {
+          "question": "为什么要限制后台作业的 PG claim 数量？",
+          "options": [
+            "为了减少日志",
+            "避免占满 AgentRun 容量，保证聊天响应",
+            "因为 PostgreSQL 不支持并发",
+            "为了节省磁盘"
+          ],
+          "answer": 1,
+          "explain": "容量隔离让长任务与交互任务互不拖垮。"
+        }
+      ],
+      "takeaway": "定时任务不是另一套执行引擎，而是「在另一个时间点提交一条消息」；后台作业则是另一类事实模型。共享基础设施，但绝不混用状态与容量。",
+      "learned": [
+        "定时任务提交 Input，复用 AgentRun 链路",
+        "后台作业有独立 Job 行与 Handler",
+        "共享 worker 但容量隔离",
+        "取消影响后续执行，不改写已发生事实"
+      ],
+      "nextQuestion": "课程到这里，你已经走完一条消息的完整旅程。接下来，回到真实产品界面和源码地图，把这些机制逐一对上号。"
+    }
   }
 ]

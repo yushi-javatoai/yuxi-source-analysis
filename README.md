@@ -34,12 +34,8 @@
 
 <p align="left">
   <a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">
-    <img src="docs/assets/star-cta.png" alt="觉得有帮助的话，顺手点个 Star 支持一下" width="1100" />
+    <img src="docs/assets/star-cta-support.png" alt="觉得有帮助的话，顺手点个 Star 支持一下" width="1100" />
   </a>
-</p>
-
-<p align="left">
-  <sub><a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">直接打开 Star 页面 →</a></sub>
 </p>
 
 | 入口 | 说明 |

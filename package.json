@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "build": "node scripts/check.mjs --prebuild && tsc --noEmit && vite build && node scripts/check.mjs --dist",
     "preview": "vite preview --host 127.0.0.1",
-    "audit:ui": "node scripts/visual-audit.mjs"
+    "audit:ui": "node scripts/visual-audit.mjs",
+    "record:demos": "node scripts/record-demos.mjs"
   },
   "dependencies": {
     "@mantine/core": "9.8.3",
@@ -43,6 +44,7 @@
     "@types/react-dom": "19.2.2",
     "@vitejs/plugin-react": "6.3.1",
     "concurrently": "10.1.0",
+    "gifenc": "^1.0.3",
     "playwright-core": "1.65.2",
     "sharp": "0.35.6",
     "typescript": "5.9.3",

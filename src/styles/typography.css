@@ -1,0 +1,497 @@
+/* Typography scale: optimized for 100% zoom in Chrome.
+   Body 17px, secondary text ≥ 13px, labels ≥ 12px, no 9–11px metadata. */
+
+body {
+  font-size: 17px;
+}
+
+.header-nav-link {
+  font-size: 14.5px;
+}
+
+.brand-suffix {
+  font-size: 13px;
+}
+
+.search-trigger {
+  font-size: 13.5px;
+}
+
+.search-kbd {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.header-pill {
+  font-size: 13px;
+}
+
+.header-pill-brand {
+  font-size: 12.5px;
+}
+
+.sidebar-home-title {
+  font-size: 18px;
+}
+
+.sidebar-home-sub {
+  font-size: 13.5px;
+}
+
+.sidebar-home-meta {
+  font-size: 12px;
+}
+
+.sidebar-label {
+  font-size: 14.5px;
+}
+
+.sidebar-roman {
+  font-size: 12px;
+}
+
+.sidebar-link,
+.sidebar-link-deep {
+  font-size: 14px;
+}
+
+.sidebar-link-num {
+  font-size: 12px;
+}
+
+.sidebar-meta {
+  font-size: 12.5px;
+}
+
+.sidebar-meta-row strong {
+  font-size: 12px;
+}
+
+.sidebar-meta p {
+  font-size: 12px;
+}
+
+.progress-head {
+  font-size: 12.5px;
+}
+
+.progress-head strong {
+  font-size: 12px;
+}
+
+.volume-progress {
+  font-size: 12px;
+}
+
+.toc-title {
+  font-size: 12px;
+}
+
+.toc-link {
+  font-size: 14px;
+}
+
+.toc-num {
+  font-size: 12px;
+}
+
+.rail-title {
+  font-size: 12px;
+}
+
+.rail-note {
+  font-size: 13.5px;
+}
+
+.rail-links a {
+  font-size: 13.5px;
+}
+
+.rail-complete {
+  font-size: 12.5px;
+}
+
+.rail-map-link {
+  font-size: 13px;
+}
+
+.course-eyebrow,
+.section-eyebrow,
+.home-intro-eyebrow,
+.hero-eyebrow {
+  font-size: 12.5px;
+}
+
+.lesson-meta {
+  font-size: 13px;
+}
+
+.lesson-goals-label,
+.think-label,
+.quiz-number,
+.quiz-result-label,
+.callout-label,
+.takeaway-label,
+.learned-label,
+.lesson-complete-label,
+.station-tag,
+.mistake-badge {
+  font-size: 12px;
+}
+
+.lesson-goals li {
+  font-size: 15px;
+}
+
+.think-prompt {
+  font-size: 17.5px;
+}
+
+.think-reveal p {
+  font-size: 16.5px;
+}
+
+.station-tag {
+  padding: 4px 10px;
+}
+
+.callout p {
+  font-size: 16px;
+}
+
+.lesson-figure figcaption {
+  font-size: 13px;
+}
+
+.mistake-row p {
+  font-size: 15px;
+}
+
+.mistake-badge {
+  padding: 4px 7px;
+}
+
+.takeaway-text {
+  font-size: clamp(1.3rem, 2.1vw, 1.55rem);
+}
+
+.learned-card li {
+  font-size: 15.5px;
+}
+
+.next-question {
+  font-size: 16.5px;
+}
+
+.quiz-intro {
+  font-size: 15px;
+}
+
+.quiz-question {
+  font-size: 16px;
+}
+
+.quiz-option {
+  font-size: 15.5px;
+}
+
+.quiz-option-letter {
+  font-size: 12px;
+  width: 24px;
+  height: 24px;
+}
+
+.quiz-result p {
+  font-size: 14px;
+}
+
+.quiz-submit {
+  font-size: 14px;
+}
+
+.lesson-complete p {
+  font-size: 14.5px;
+}
+
+.lesson-nav-label {
+  font-size: 12px;
+}
+
+.lesson-prev strong,
+.lesson-next strong {
+  font-size: 19px;
+}
+
+.lesson-next-question {
+  font-size: 13.5px;
+}
+
+.path-ref {
+  font-size: 13.5px;
+}
+
+.path-note {
+  font-size: 13.5px;
+}
+
+.side-title {
+  font-size: 12px;
+}
+
+.side-link {
+  font-size: 13.5px;
+}
+
+.metric-label,
+.metric-detail {
+  font-size: 12.5px;
+}
+
+.metric-value .unit {
+  font-size: 13px;
+}
+
+.chart-sub {
+  font-size: 12px;
+}
+
+.module-index,
+.highlight-index {
+  font-size: 12px;
+}
+
+.module-card-sub,
+.module-card-tagline {
+  font-size: 14px;
+}
+
+.media-title {
+  font-size: 16.5px;
+}
+
+.media-desc {
+  font-size: 13.5px;
+}
+
+.media-credit {
+  font-size: 12.5px;
+}
+
+.tree-row {
+  font-size: 14px;
+}
+
+.tree-name {
+  font-size: 13.5px;
+}
+
+.tree-count {
+  font-size: 12px;
+}
+
+.tree-detail h3 {
+  font-size: 14px;
+}
+
+.hero-layer small {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hero-layer > span {
+  font-size: 12px;
+}
+
+.hero-layer-count {
+  font-size: 12px;
+}
+
+.hero-card-head .mono {
+  font-size: 12px;
+}
+
+.hero-card-foot {
+  font-size: 12px;
+}
+
+.hero-card-foot span {
+  font-size: 12px;
+}
+
+.method-step strong {
+  font-size: 14.5px;
+}
+
+.method-step span:last-child {
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.method-quote span {
+  font-size: 12px;
+}
+
+.method-quote {
+  font-size: 18px;
+}
+
+.volume-numeral {
+  font-size: 12px;
+}
+
+.volume-sub {
+  font-size: 12.5px;
+}
+
+.volume-node-name {
+  font-size: 12.5px;
+}
+
+.volume-node-circle {
+  font-size: 12px;
+}
+
+.course-list-question {
+  font-size: 13.5px;
+}
+
+.course-list-meta {
+  font-size: 12px;
+}
+
+.course-list-head span {
+  font-size: 13px;
+}
+
+.course-list-title {
+  font-size: 15.5px;
+}
+
+.legend-item {
+  font-size: 13px;
+}
+
+.layer-band-index {
+  font-size: 12px;
+}
+
+.layer-band-label {
+  font-size: 13.5px;
+}
+
+.service-node-label {
+  font-size: 15px;
+}
+
+.service-node-sub {
+  font-size: 12.5px;
+}
+
+.step-index {
+  font-size: 12px;
+}
+
+.step-title {
+  font-size: 15px;
+}
+
+.step-actor {
+  font-size: 12px;
+}
+
+.footer-inner p {
+  font-size: 13.5px;
+}
+
+.footer-links {
+  font-size: 13.5px;
+}
+
+.footer-links span {
+  font-size: 12.5px;
+}
+
+.stack-chip {
+  font-size: 13.5px;
+}
+
+.stack-chip .role {
+  font-size: 12px;
+}
+
+.bullet-list li {
+  font-size: 15px;
+}
+
+.prose-section p {
+  font-size: 16.5px;
+}
+
+/* Mantine minimums */
+.mantine-Badge-root {
+  height: auto;
+  min-height: 22px;
+  padding: 3px 8px;
+}
+
+.mantine-Badge-label {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+}
+
+.mantine-Button-label {
+  font-size: 13.5px;
+}
+
+.mantine-Tabs-tab {
+  font-size: 14.5px;
+}
+
+.mantine-Spotlight-actionLabel {
+  font-size: 14px !important;
+}
+
+.mantine-Spotlight-actionDescription {
+  font-size: 13px !important;
+}
+
+.mantine-Spotlight-group {
+  font-size: 12px !important;
+}
+
+.mantine-Tooltip-tooltip {
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: 17px;
+  }
+  .course-main p,
+  .course-lede {
+    font-size: 16.5px;
+  }
+  .toc-link {
+    font-size: 14px;
+  }
+  .lesson-meta {
+    font-size: 12.5px;
+  }
+}
+
+.course-list-number {
+  font-size: 12px;
+}
+
+.volume-node-circle {
+  font-size: 12px;
+}
+
+.detail-kicker {
+  font-size: 12.5px;
+}
+
+.mantine-Modal-title,
+.mantine-Drawer-title {
+  font-size: 16px;
+}

@@ -34,6 +34,24 @@ async function waitImages(page) {
     .catch(() => {});
 }
 
+
+async function smallText(page) {
+  return page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const text = (el.textContent || '').trim();
+      if (!text || el.children.length > 0) continue;
+      const s = getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const size = parseFloat(s.fontSize);
+      if (size < 12) out.push(`${size}px ${el.className?.toString().slice(0, 30)} “${text.slice(0, 20)}”`);
+    }
+    return out;
+  });
+}
+
 async function main() {
   await fsp.mkdir(OUT, { recursive: true });
   const browser = await launch();
@@ -68,6 +86,10 @@ async function main() {
       if (overflow > 2) failures.push(`${shot.path}@${width} 横向溢出 ${overflow}px`);
       if (errors.length) failures.push(`${shot.path}@${width} 控制台错误：${errors[0]}`);
       await page.screenshot({ path: path.join(OUT, `${shot.name}-${width}.png`), fullPage: false });
+      if (width === 1440) {
+        const small = await smallText(page);
+        if (small.length) failures.push(`${shot.path} 小于 12px 文本 ${small.length} 处：${small.slice(0, 2).join('; ')}`);
+      }
 
       if (width === 1440 && shot.path === '/') {
         const typo = await page.evaluate(() => ({
@@ -89,6 +111,8 @@ async function main() {
         await page.locator('.service-node').first().click();
         await page.getByText('节点详情').first().waitFor({ timeout: 5000 });
         await page.waitForTimeout(400);
+        const drawerSmall = await smallText(page);
+        if (drawerSmall.length) failures.push(`节点抽屉小于 12px 文本 ${drawerSmall.length} 处`);
         await page.screenshot({ path: path.join(OUT, 'architecture-drawer.png') });
         await page.keyboard.press('Escape');
         await page.getByRole('tab', { name: '官方架构图' }).click();
@@ -139,6 +163,8 @@ async function main() {
         await page.locator('.media-card').first().click();
         await page.locator('.lightbox-figure').waitFor({ timeout: 5000 });
         await page.waitForTimeout(600);
+        const modalSmall = await smallText(page);
+        if (modalSmall.length) failures.push(`灯箱小于 12px 文本 ${modalSmall.length} 处`);
         await page.screenshot({ path: path.join(OUT, 'showcase-lightbox.png') });
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
@@ -148,6 +174,8 @@ async function main() {
         if (await search.count()) {
           await search.first().fill('runner');
           await page.waitForTimeout(500);
+          const searchSmall = await smallText(page);
+          if (searchSmall.length) failures.push(`搜索面板小于 12px 文本 ${searchSmall.length} 处`);
           await page.screenshot({ path: path.join(OUT, 'search-spotlight.png') });
           await page.keyboard.press('Escape');
         } else {

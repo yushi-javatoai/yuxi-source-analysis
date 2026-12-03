@@ -119,7 +119,7 @@ export function SourceTreePage() {
         <div className="rail-links">
           {['backend/yuxi/modules/agents', 'frontend/src/modules/session', 'docs/mechanisms', 'backend/yuxi/sandbox_runner'].map((path) => (
             <a key={path} href="#" onClick={(event) => { event.preventDefault(); select(path); }}>
-              <span className="mono" style={{ fontSize: 11.5 }}>{path}</span>
+              <span className="mono" style={{ fontSize: 13 }}>{path}</span>
             </a>
           ))}
         </div>

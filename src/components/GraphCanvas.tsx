@@ -114,12 +114,12 @@ export function GraphCanvas({
       style: { stroke: kindPalette[edge.kind] ?? colors.line, strokeWidth: 1.2 },
       labelStyle: {
         fill: colors.text,
-        fontSize: 9.5,
+        fontSize: 12,
         fontFamily: '"JetBrains Mono", monospace',
       },
-      labelBgStyle: { fill: colors.surface, fillOpacity: 0.92, stroke: colors.line },
-      labelBgPadding: [4, 2] as [number, number],
-      labelBgBorderRadius: 3,
+      labelBgStyle: { fill: colors.surface, fillOpacity: 0.94, stroke: colors.line },
+      labelBgPadding: [5, 3] as [number, number],
+      labelBgBorderRadius: 4,
       markerEnd: {
         type: MarkerType.ArrowClosed,
         width: 14,
@@ -143,7 +143,7 @@ export function GraphCanvas({
               </span>
             ))}
           </div>
-          <span className="muted" style={{ fontSize: 11.5 }}>
+          <span className="muted" style={{ fontSize: 13 }}>
             点击节点查看职责与源码路径 · 拖拽画布、滚轮缩放
           </span>
         </div>

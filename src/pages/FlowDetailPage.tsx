@@ -101,7 +101,7 @@ export function FlowDetailPage() {
             {flow.steps.map((step) => (
               <Timeline.Item
                 key={step.order}
-                bullet={<span className="mono" style={{ fontSize: 10 }}>{step.order}</span>}
+                bullet={<span className="mono" style={{ fontSize: 12 }}>{step.order}</span>}
                 title={`${step.actor} · ${step.title}`}
               >
                 <Text size="sm" c="dimmed" style={{ lineHeight: 1.85 }}>

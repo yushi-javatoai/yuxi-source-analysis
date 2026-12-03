@@ -6,6 +6,7 @@ import '@mantine/spotlight/styles.css';
 import '@xyflow/react/dist/style.css';
 import './styles/global.css';
 import './styles/lesson.css';
+import './styles/typography.css';
 import { App } from './App';
 import { theme } from './theme';
 

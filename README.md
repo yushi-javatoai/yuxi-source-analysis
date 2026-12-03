@@ -1,10 +1,11 @@
 # Yuxi 源码分析
 
+**在线站点 → [yuxi-source-analysis-7anq5v82xzf.qoder.zone](https://yuxi-source-analysis-7anq5v82xzf.qoder.zone)**
+
 一个课程式的开源架构分析站点，以真实源码为证据，拆解 [xerrors/Yuxi](https://github.com/xerrors/Yuxi)（语析，可私有部署的企业智能体基座）的架构、状态机与运行边界。
 
-![站点预览](docs/preview.png)
+[![在线站点](docs/preview.png)](https://yuxi-source-analysis-7anq5v82xzf.qoder.zone)
 
-- 在线访问：https://yuxi-source-analysis-7anq5v82xzf.qoder.zone
 - 分析基线：`v0.8.1.beta2` / commit [`b5c46a20a`](https://github.com/xerrors/Yuxi/tree/b5c46a20a)
 - 站点代码许可：[Apache License 2.0](LICENSE)
 - 内容来源：Yuxi 源码、`ARCHITECTURE.md`、`docs/` 与 README（MIT）；详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

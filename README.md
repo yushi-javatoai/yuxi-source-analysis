@@ -28,6 +28,29 @@
 >
 > 13 节课 · 4 卷 · 48 个讲解站点 · 26 道自测题。全部基于 commit [`b5c46a20a`](https://github.com/xerrors/Yuxi/tree/b5c46a20a)，每条源码路径都能点开核对。
 
+## 快速导航
+
+> 觉得不错？先点个 Star 收藏；下面的快速导航都在新标签页打开，不会离开本页 ↓
+
+<p align="left">
+  <a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">
+    <img src="docs/assets/star-cta.png" alt="觉得有帮助的话，顺手点个 Star 支持一下" width="1100" />
+  </a>
+</p>
+
+<p align="left">
+  <sub><a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">直接打开 Star 页面 →</a></sub>
+</p>
+
+| 入口 | 说明 |
+|:---:|:---|
+| <a href="https://yuxi-source-analysis-7anq5v82xzf.qoder.zone" target="_blank">在线学习</a> | 直接开始第 1 课 |
+| <a href="https://yuxi-source-analysis-7anq5v82xzf.qoder.zone/#course-map" target="_blank">学习地图</a> | 13 节课、进度与自测一览 |
+| <a href="https://yuxi-source-analysis-7anq5v82xzf.qoder.zone/modules/agent-runtime" target="_blank">课程页示例</a> | 看一看「想一想 → 站点 → 自测」 |
+| <a href="https://yuxi-source-analysis-7anq5v82xzf.qoder.zone/showcase" target="_blank">产品实景</a> | 30 张 README 截图与机制对照 |
+| <a href="https://yuxi-source-analysis-7anq5v82xzf.qoder.zone/source-tree" target="_blank">源码地图</a> | 真实目录树与固定 commit 跳转 |
+| <a href="https://github.com/yushi-javatoai/yuxi-source-analysis" target="_blank">GitHub 仓库</a> | 源码、数据与录制脚本 |
+
 ## 为什么值得一个 Star
 
 |  |  |
@@ -164,5 +187,5 @@ scripts/record-demos.mjs ──► docs/assets/demo-*.gif（CDP 录屏 + gifenc�
 ---
 
 <p align="center">
-  <sub>如果这门课帮你更快读懂了 Yuxi，欢迎点一个 Star。</sub>
+  <sub>如果这门课帮你更快读懂了 Yuxi，<a href="https://github.com/yushi-javatoai/yuxi-source-analysis/stargazers" target="_blank">欢迎点一个 Star</a>。</sub>
 </p>

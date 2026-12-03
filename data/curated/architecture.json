@@ -1,0 +1,743 @@
+{
+  "canvas": {
+    "width": 1220,
+    "height": 880
+  },
+  "layers": [
+    {
+      "id": "frontend",
+      "index": "01",
+      "label": "表现层",
+      "description": "Vue 3 工作台、Public API CLI 与演示客户端",
+      "y": 0,
+      "height": 120
+    },
+    {
+      "id": "api",
+      "index": "02",
+      "label": "接入层",
+      "description": "FastAPI 路由、SSE、身份上下文与知识库 MCP",
+      "y": 140,
+      "height": 120
+    },
+    {
+      "id": "modules",
+      "index": "03",
+      "label": "业务域",
+      "description": "9 个业务域按用例组织，HTTP 路由保持薄",
+      "y": 280,
+      "height": 220
+    },
+    {
+      "id": "infrastructure",
+      "index": "04",
+      "label": "基础设施",
+      "description": "事实、投递、对象、向量、图谱与认证客户端",
+      "y": 520,
+      "height": 220
+    },
+    {
+      "id": "execution",
+      "index": "05",
+      "label": "执行侧",
+      "description": "ARQ worker、sandbox-runner 与 Cube VM",
+      "y": 760,
+      "height": 120
+    }
+  ],
+  "nodes": [
+    {
+      "id": "fe-vue",
+      "layer": "frontend",
+      "label": "Vue 3 工作台",
+      "subtitle": "会话 / 知识 / 扩展 / 治理",
+      "x": 90,
+      "y": 30,
+      "w": 200,
+      "h": 64,
+      "moduleId": "frontend-session",
+      "paths": [
+        "frontend/src"
+      ],
+      "deps": [
+        "FastAPI",
+        "SSE"
+      ]
+    },
+    {
+      "id": "fe-cli",
+      "layer": "frontend",
+      "label": "yuxi-cli",
+      "subtitle": "Public v1 CLI（Node）",
+      "x": 490,
+      "y": 30,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "packages/yuxi-cli"
+      ],
+      "deps": [
+        "Public API"
+      ]
+    },
+    {
+      "id": "fe-demo",
+      "layer": "frontend",
+      "label": "agent-demo",
+      "subtitle": "Public API 对话演示台",
+      "x": 890,
+      "y": 30,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "packages/agent-demo"
+      ],
+      "deps": [
+        "Public API"
+      ]
+    },
+    {
+      "id": "api-http",
+      "layer": "api",
+      "label": "FastAPI HTTP",
+      "subtitle": "api/main.py · routers",
+      "x": 90,
+      "y": 170,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "backend/yuxi/api/main.py",
+        "backend/yuxi/api/routers"
+      ],
+      "deps": [
+        "modules",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "id": "api-auth",
+      "layer": "api",
+      "label": "身份上下文",
+      "subtitle": "JWT / API Key → ActorScope",
+      "x": 360,
+      "y": 170,
+      "w": 200,
+      "h": 64,
+      "moduleId": "identity",
+      "paths": [
+        "backend/yuxi/api/dependencies/auth.py"
+      ],
+      "deps": [
+        "identity"
+      ]
+    },
+    {
+      "id": "api-mcp",
+      "layer": "api",
+      "label": "知识库 MCP",
+      "subtitle": "/api/mcp 只读服务",
+      "x": 630,
+      "y": 170,
+      "w": 200,
+      "h": 64,
+      "moduleId": "knowledge",
+      "paths": [
+        "backend/yuxi/modules/knowledge/mcp"
+      ],
+      "deps": [
+        "knowledge",
+        "SDK Auth"
+      ]
+    },
+    {
+      "id": "api-sse",
+      "layer": "api",
+      "label": "SSE 事件流",
+      "subtitle": "api/sse.py",
+      "x": 900,
+      "y": 170,
+      "w": 200,
+      "h": 64,
+      "moduleId": "frontend-session",
+      "paths": [
+        "backend/yuxi/api/sse.py"
+      ],
+      "deps": [
+        "Redis"
+      ]
+    },
+    {
+      "id": "mod-agents",
+      "layer": "modules",
+      "label": "agents",
+      "subtitle": "Input / Turn / Run / Runtime",
+      "x": 90,
+      "y": 310,
+      "w": 200,
+      "h": 64,
+      "moduleId": "agent-runtime",
+      "paths": [
+        "backend/yuxi/modules/agents"
+      ],
+      "deps": [
+        "worker",
+        "PostgreSQL",
+        "Redis",
+        "sandbox-runner"
+      ]
+    },
+    {
+      "id": "mod-knowledge",
+      "layer": "modules",
+      "label": "knowledge",
+      "subtitle": "RAG / 图谱 / 评估 / MCP",
+      "x": 314,
+      "y": 310,
+      "w": 200,
+      "h": 64,
+      "moduleId": "knowledge",
+      "paths": [
+        "backend/yuxi/modules/knowledge"
+      ],
+      "deps": [
+        "Milvus",
+        "Neo4j",
+        "MinIO"
+      ]
+    },
+    {
+      "id": "mod-extensions",
+      "layer": "modules",
+      "label": "extensions",
+      "subtitle": "工具 / MCP / Skills / 插件",
+      "x": 538,
+      "y": 310,
+      "w": 200,
+      "h": 64,
+      "moduleId": "extensions",
+      "paths": [
+        "backend/yuxi/modules/extensions"
+      ],
+      "deps": [
+        "PostgreSQL",
+        "MCP 服务器"
+      ]
+    },
+    {
+      "id": "mod-identity",
+      "layer": "modules",
+      "label": "identity",
+      "subtitle": "用户 / 部门 / 权限 / OIDC",
+      "x": 762,
+      "y": 310,
+      "w": 200,
+      "h": 64,
+      "moduleId": "identity",
+      "paths": [
+        "backend/yuxi/modules/identity"
+      ],
+      "deps": [
+        "OIDC"
+      ]
+    },
+    {
+      "id": "mod-workspace",
+      "layer": "modules",
+      "label": "workspace",
+      "subtitle": "Workdir / no-follow / 配额",
+      "x": 986,
+      "y": 310,
+      "w": 200,
+      "h": 64,
+      "moduleId": "workspace",
+      "paths": [
+        "backend/yuxi/modules/workspace"
+      ],
+      "deps": [
+        "Cube VM",
+        "MinIO"
+      ]
+    },
+    {
+      "id": "mod-background",
+      "layer": "modules",
+      "label": "background_jobs",
+      "subtitle": "作业 / 定时 / 租约",
+      "x": 90,
+      "y": 422,
+      "w": 200,
+      "h": 64,
+      "moduleId": "background-jobs",
+      "paths": [
+        "backend/yuxi/modules/background_jobs"
+      ],
+      "deps": [
+        "ARQ",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "id": "mod-system",
+      "layer": "modules",
+      "label": "system",
+      "subtitle": "系统配置 / Dashboard",
+      "x": 360,
+      "y": 422,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "backend/yuxi/modules/system"
+      ],
+      "deps": [
+        "PostgreSQL"
+      ]
+    },
+    {
+      "id": "mod-documents",
+      "layer": "modules",
+      "label": "documents",
+      "subtitle": "解析配置 / 资源发布",
+      "x": 630,
+      "y": 422,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "backend/yuxi/modules/documents"
+      ],
+      "deps": [
+        "MinIO"
+      ]
+    },
+    {
+      "id": "mod-models",
+      "layer": "modules",
+      "label": "models",
+      "subtitle": "模型适配 / 供应商",
+      "x": 900,
+      "y": 422,
+      "w": 200,
+      "h": 64,
+      "moduleId": null,
+      "paths": [
+        "backend/yuxi/modules/models"
+      ],
+      "deps": [
+        "供应商 API"
+      ]
+    },
+    {
+      "id": "infra-postgres",
+      "layer": "infrastructure",
+      "label": "PostgreSQL",
+      "subtitle": "业务事实 + LangGraph checkpoint",
+      "x": 90,
+      "y": 550,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/postgres"
+      ],
+      "deps": [
+        "business / knowledge metadata"
+      ]
+    },
+    {
+      "id": "infra-redis",
+      "layer": "infrastructure",
+      "label": "Redis",
+      "subtitle": "ARQ / 事件 / 取消 / 缓存",
+      "x": 314,
+      "y": 550,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/redis"
+      ],
+      "deps": [
+        "投递与事件"
+      ]
+    },
+    {
+      "id": "infra-minio",
+      "layer": "infrastructure",
+      "label": "MinIO",
+      "subtitle": "附件 / 原件 / 对象",
+      "x": 538,
+      "y": 550,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/minio"
+      ],
+      "deps": [
+        "对象存储"
+      ]
+    },
+    {
+      "id": "infra-milvus",
+      "layer": "infrastructure",
+      "label": "Milvus + etcd",
+      "subtitle": "向量检索与元数据协调",
+      "x": 762,
+      "y": 550,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/modules/knowledge/storage/milvus.py"
+      ],
+      "deps": [
+        "向量索引"
+      ]
+    },
+    {
+      "id": "infra-neo4j",
+      "layer": "infrastructure",
+      "label": "Neo4j",
+      "subtitle": "知识图谱",
+      "x": 986,
+      "y": 550,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/neo4j/manager.py"
+      ],
+      "deps": [
+        "图谱投影"
+      ]
+    },
+    {
+      "id": "infra-oidc",
+      "layer": "infrastructure",
+      "label": "OIDC",
+      "subtitle": "企业认证客户端",
+      "x": 360,
+      "y": 662,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/oidc"
+      ],
+      "deps": [
+        "企业认证中心"
+      ]
+    },
+    {
+      "id": "infra-observability",
+      "layer": "infrastructure",
+      "label": "Observability",
+      "subtitle": "日志 / Langfuse",
+      "x": 630,
+      "y": 662,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/infrastructure/observability"
+      ],
+      "deps": [
+        "Turn trace / Run observation"
+      ]
+    },
+    {
+      "id": "exec-worker",
+      "layer": "execution",
+      "label": "ARQ Worker",
+      "subtitle": "Run 与后台作业执行方",
+      "x": 90,
+      "y": 790,
+      "w": 200,
+      "h": 64,
+      "moduleId": "background-jobs",
+      "paths": [
+        "backend/yuxi/workers/main.py"
+      ],
+      "deps": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    },
+    {
+      "id": "exec-sandbox",
+      "layer": "execution",
+      "label": "sandbox-runner",
+      "subtitle": "唯一持有 Docker socket",
+      "x": 360,
+      "y": 790,
+      "w": 200,
+      "h": 64,
+      "moduleId": "workspace",
+      "paths": [
+        "backend/yuxi/sandbox_runner/main.py"
+      ],
+      "deps": [
+        "容器生命周期"
+      ]
+    },
+    {
+      "id": "exec-cube",
+      "layer": "execution",
+      "label": "Cube VM",
+      "subtitle": "每用户持久 Linux / KVM",
+      "x": 630,
+      "y": 790,
+      "w": 200,
+      "h": 64,
+      "moduleId": "workspace",
+      "paths": [
+        "backend/yuxi/modules/agents/runtime/sandbox/cube.py"
+      ],
+      "deps": [
+        "持久执行环境"
+      ]
+    },
+    {
+      "id": "exec-init",
+      "layer": "execution",
+      "label": "app-init / storage-init",
+      "subtitle": "Schema 与存储属主准备",
+      "x": 900,
+      "y": 790,
+      "w": 200,
+      "h": 64,
+      "moduleId": "data-infra",
+      "paths": [
+        "backend/yuxi/bootstrap/app.py",
+        "backend/yuxi/migrations/main.py"
+      ],
+      "deps": [
+        "PostgreSQL",
+        "挂载根"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "fe-vue",
+      "target": "api-http",
+      "label": "HTTP",
+      "kind": "http"
+    },
+    {
+      "id": "e2",
+      "source": "fe-cli",
+      "target": "api-http",
+      "label": "Public API",
+      "kind": "http"
+    },
+    {
+      "id": "e3",
+      "source": "fe-demo",
+      "target": "api-http",
+      "label": "Public API",
+      "kind": "http"
+    },
+    {
+      "id": "e4",
+      "source": "fe-vue",
+      "target": "api-sse",
+      "label": "SSE",
+      "kind": "event"
+    },
+    {
+      "id": "e5",
+      "source": "api-http",
+      "target": "mod-agents",
+      "label": "会话 / Run",
+      "kind": "http"
+    },
+    {
+      "id": "e6",
+      "source": "api-http",
+      "target": "mod-knowledge",
+      "label": "知识",
+      "kind": "http"
+    },
+    {
+      "id": "e7",
+      "source": "api-http",
+      "target": "mod-extensions",
+      "label": "扩展",
+      "kind": "http"
+    },
+    {
+      "id": "e8",
+      "source": "api-http",
+      "target": "mod-identity",
+      "label": "身份",
+      "kind": "http"
+    },
+    {
+      "id": "e9",
+      "source": "api-http",
+      "target": "mod-workspace",
+      "label": "工作区",
+      "kind": "http"
+    },
+    {
+      "id": "e10",
+      "source": "api-http",
+      "target": "mod-background",
+      "label": "作业",
+      "kind": "http"
+    },
+    {
+      "id": "e11",
+      "source": "api-http",
+      "target": "mod-system",
+      "label": "系统",
+      "kind": "http"
+    },
+    {
+      "id": "e12",
+      "source": "api-auth",
+      "target": "mod-identity",
+      "label": "ActorScope",
+      "kind": "auth"
+    },
+    {
+      "id": "e13",
+      "source": "api-mcp",
+      "target": "mod-knowledge",
+      "label": "知识产品函数",
+      "kind": "mcp"
+    },
+    {
+      "id": "e14",
+      "source": "api-sse",
+      "target": "infra-redis",
+      "label": "读取事件",
+      "kind": "event"
+    },
+    {
+      "id": "e15",
+      "source": "mod-agents",
+      "target": "infra-postgres",
+      "label": "事实 / checkpoint",
+      "kind": "data"
+    },
+    {
+      "id": "e16",
+      "source": "mod-agents",
+      "target": "infra-redis",
+      "label": "事件 / 取消",
+      "kind": "event"
+    },
+    {
+      "id": "e17",
+      "source": "mod-knowledge",
+      "target": "infra-milvus",
+      "label": "向量",
+      "kind": "data"
+    },
+    {
+      "id": "e18",
+      "source": "mod-knowledge",
+      "target": "infra-neo4j",
+      "label": "图谱",
+      "kind": "data"
+    },
+    {
+      "id": "e19",
+      "source": "mod-knowledge",
+      "target": "infra-minio",
+      "label": "原件",
+      "kind": "data"
+    },
+    {
+      "id": "e20",
+      "source": "mod-identity",
+      "target": "infra-oidc",
+      "label": "登录",
+      "kind": "auth"
+    },
+    {
+      "id": "e21",
+      "source": "mod-background",
+      "target": "infra-postgres",
+      "label": "Job 行",
+      "kind": "data"
+    },
+    {
+      "id": "e22",
+      "source": "mod-workspace",
+      "target": "infra-minio",
+      "label": "附件",
+      "kind": "data"
+    },
+    {
+      "id": "e23",
+      "source": "mod-agents",
+      "target": "exec-worker",
+      "label": "pending Run",
+      "kind": "dispatch"
+    },
+    {
+      "id": "e24",
+      "source": "mod-background",
+      "target": "exec-worker",
+      "label": "dispatch",
+      "kind": "dispatch"
+    },
+    {
+      "id": "e25",
+      "source": "mod-agents",
+      "target": "exec-sandbox",
+      "label": "工具执行",
+      "kind": "exec"
+    },
+    {
+      "id": "e26",
+      "source": "exec-worker",
+      "target": "infra-postgres",
+      "label": "lease / 终态",
+      "kind": "data"
+    },
+    {
+      "id": "e27",
+      "source": "exec-worker",
+      "target": "infra-redis",
+      "label": "投递",
+      "kind": "event"
+    },
+    {
+      "id": "e28",
+      "source": "exec-sandbox",
+      "target": "exec-cube",
+      "label": "环境",
+      "kind": "exec"
+    },
+    {
+      "id": "e29",
+      "source": "exec-init",
+      "target": "infra-postgres",
+      "label": "Schema",
+      "kind": "data"
+    },
+    {
+      "id": "e30",
+      "source": "mod-agents",
+      "target": "infra-observability",
+      "label": "trace",
+      "kind": "data"
+    },
+    {
+      "id": "e31",
+      "source": "exec-worker",
+      "target": "infra-observability",
+      "label": "observation",
+      "kind": "data"
+    }
+  ]
+}

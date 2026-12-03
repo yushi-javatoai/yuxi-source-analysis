@@ -1,0 +1,147 @@
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:4173';
+const OUT = path.join(ROOT, 'artifacts');
+const failures = [];
+
+async function launch() {
+  for (const channel of [process.env.PW_CHANNEL, 'msedge', 'chrome'].filter(Boolean)) {
+    try {
+      return await chromium.launch({ channel, headless: true });
+    } catch (error) {
+      console.warn(`launch ${channel} failed: ${error.message}`);
+    }
+  }
+  return chromium.launch({ headless: true });
+}
+
+async function waitImages(page) {
+  await page
+    .waitForFunction(
+      () =>
+        Array.from(document.images)
+          .filter((img) => {
+            const box = img.getBoundingClientRect();
+            return box.top < window.innerHeight && box.bottom > 0;
+          })
+          .every((img) => img.complete && img.naturalWidth > 0),
+      { timeout: 8000 },
+    )
+    .catch(() => {});
+}
+
+async function main() {
+  await fsp.mkdir(OUT, { recursive: true });
+  const browser = await launch();
+
+  const shots = [
+    { path: '/', name: 'overview', widths: [1600, 1440, 1024, 390] },
+    { path: '/architecture', name: 'architecture', widths: [1440, 1024, 390] },
+    { path: '/modules', name: 'modules', widths: [1440] },
+    { path: '/modules/agent-runtime', name: 'module-agent-runtime', widths: [1440, 390] },
+    { path: '/modules/knowledge', name: 'module-knowledge', widths: [1440] },
+    { path: '/flows', name: 'flows', widths: [1440] },
+    { path: '/flows/chat-roundtrip', name: 'flow-chat-roundtrip', widths: [1440, 390] },
+    { path: '/showcase', name: 'showcase', widths: [1440, 1024, 390] },
+    { path: '/showcase?group=knowledge', name: 'showcase-knowledge', widths: [1440] },
+    { path: '/source-tree?path=backend/yuxi/modules/agents/services/runner.py', name: 'source-tree', widths: [1440, 390] },
+  ];
+
+  for (const shot of shots) {
+    for (const width of shot.widths) {
+      const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 960 }, deviceScaleFactor: 1 });
+      const errors = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      page.on('pageerror', (error) => errors.push(String(error)));
+      const response = await page.goto(BASE + shot.path, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(500);
+      await waitImages(page);
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (!response || response.status() >= 400) failures.push(`${shot.path} HTTP ${response?.status()}`);
+      if (overflow > 2) failures.push(`${shot.path}@${width} 横向溢出 ${overflow}px`);
+      if (errors.length) failures.push(`${shot.path}@${width} 控制台错误：${errors[0]}`);
+      await page.screenshot({ path: path.join(OUT, `${shot.name}-${width}.png`), fullPage: false });
+
+      if (width === 1440 && shot.path === '/') {
+        const typo = await page.evaluate(() => ({
+          body: getComputedStyle(document.body).fontSize,
+          h1: getComputedStyle(document.querySelector('.home-hero h1')).fontFamily,
+          sidebar: document.querySelector('.site-navbar')?.getBoundingClientRect().width ?? 0,
+          toc: Boolean(document.querySelector('.toc')),
+          fontLoaded: document.fonts.check('16px AlimamaShuHeiTi'),
+          content: document.querySelector('.course-main')?.getBoundingClientRect().width ?? 0,
+        }));
+        if (parseFloat(typo.body) < 16) failures.push(`正文字号 ${typo.body} < 16px`);
+        if (!typo.h1.includes('Alimama')) failures.push('标题未使用 AlimamaShuHeiTi');
+        if (!typo.fontLoaded) failures.push('Alimama 字体未加载');
+        if (typo.content < 700) failures.push(`正文版心过窄 ${typo.content}px`);
+        await page.screenshot({ path: path.join(OUT, 'design-overview-full.png'), fullPage: true });
+      }
+
+      if (width === 1440 && shot.path === '/architecture') {
+        await page.locator('.service-node').first().click();
+        await page.getByText('节点详情').first().waitFor({ timeout: 5000 });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(OUT, 'architecture-drawer.png') });
+        await page.keyboard.press('Escape');
+        await page.getByRole('tab', { name: '官方架构图' }).click();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: path.join(OUT, 'architecture-official.png') });
+      }
+
+      if (width === 1440 && shot.path === '/showcase') {
+        await page.locator('.media-card').first().click();
+        await page.locator('.lightbox-figure').waitFor({ timeout: 5000 });
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: path.join(OUT, 'showcase-lightbox.png') });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        await page.keyboard.press('Control+k');
+        await page.waitForTimeout(400);
+        const search = page.getByPlaceholder('搜索模块、概念、源码路径、截图…');
+        if (await search.count()) {
+          await search.first().fill('runner');
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: path.join(OUT, 'search-spotlight.png') });
+          await page.keyboard.press('Escape');
+        } else {
+          failures.push('Spotlight 搜索框未出现');
+        }
+      }
+
+      if (width === 390 && shot.path === '/') {
+        await page.getByRole('button', { name: '打开导航' }).click();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(OUT, 'mobile-drawer.png') });
+      }
+      await page.close();
+    }
+  }
+
+  const reduced = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' });
+  await reduced.goto(`${BASE}/architecture`, { waitUntil: 'networkidle' });
+  await reduced.screenshot({ path: path.join(OUT, 'architecture-reduced-motion.png') });
+  await reduced.close();
+
+  await browser.close();
+  const audit = { base: BASE, when: new Date().toISOString(), failures, shots: shots.length };
+  await fsp.writeFile(path.join(OUT, 'audit.json'), JSON.stringify(audit, null, 2));
+  if (failures.length) {
+    console.error('审计失败：');
+    for (const failure of failures) console.error(' -', failure);
+    process.exit(1);
+  }
+  console.log(`审计通过：${shots.length} 组页面，截图在 artifacts/`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

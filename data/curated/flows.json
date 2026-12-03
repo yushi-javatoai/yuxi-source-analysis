@@ -1,0 +1,70 @@
+[
+  {
+    "id": "chat-roundtrip",
+    "title": "一次对话的完整链路",
+    "scenario": "用户在会话工作台发送一条消息，得到流式输出或人工审批等待。",
+    "summary": "接收事实、调度事实与执行事实分属三个事务边界；worker 只在取得 lease 后执行，SSE 事件与 PostgreSQL 快照共同支撑前端恢复。",
+    "relatedModules": ["agent-runtime", "frontend-session", "extensions", "workspace", "data-infra"],
+    "steps": [
+      { "order": 1, "actor": "前端", "title": "收集输入并提交", "detail": "SessionThreadView 收集文本、图片、附件、模型与审批配置，agent_api.js 调用 Public Session API。", "paths": ["frontend/src/modules/session", "frontend/src/apis/agent_api.js"] },
+      { "order": 2, "actor": "接入层", "title": "身份转为 ActorScope", "detail": "JWT 或 API Key 被解析为完整 ActorScope，连同有序消息与配置交给 inputs 用例。", "paths": ["backend/yuxi/api/routers/public_v1/agents", "backend/yuxi/modules/agents/services/inputs.py"] },
+      { "order": 3, "actor": "业务域", "title": "持久化 Input 与 Receipt", "detail": "锁定 Thread，验证作用域与幂等回执，保存 Input 原始内容、提交级文件引用并绑定附件。", "paths": ["backend/yuxi/modules/agents/services/inputs.py", "backend/yuxi/modules/agents/receipts.py"] },
+      { "order": 4, "actor": "调度器", "title": "原子创建 Turn 与首个 Run", "detail": "在线程锁下领取就绪队头，创建 Turn、pending Run 与正式 Message；follow-up 单条 FIFO，steer 优先。", "paths": ["backend/yuxi/modules/agents/services/scheduler.py"] },
+      { "order": 5, "actor": "投递", "title": "提交后经 ARQ 投递", "detail": "owning transaction 提交后才投递 pending Run；恢复扫描可补投未成功投递的同一个 Run。", "paths": ["backend/yuxi/workers/arq.py", "backend/yuxi/modules/agents/services/scheduler.py"] },
+      { "order": 6, "actor": "worker", "title": "取得 Run lease 并准备 Context", "detail": "核验输入、执行用户与 Workdir 授权，启动心跳续租，准备 Context 并提交 write-once 运行清单。", "paths": ["backend/yuxi/modules/agents/services/runner.py", "backend/yuxi/modules/agents/services/leases.py", "backend/yuxi/modules/agents/runtime/context.py"] },
+      { "order": 7, "actor": "运行时", "title": "LangGraph 执行模型与工具循环", "detail": "Agent 后端组合 Workdir、Skills、插件、MCP、审批与摘要能力，中间件执行模型和工具策略。", "paths": ["backend/yuxi/modules/agents/runtime/agent_backends", "backend/yuxi/modules/agents/runtime/middlewares"] },
+      { "order": 8, "actor": "运行时", "title": "工具调用与人工审批", "detail": "BaseTool 回调发布开始与进度；需要审批时中断等待，普通工具循环保持同一 Run。", "paths": ["backend/yuxi/modules/agents/runtime/tool_approval.py", "backend/yuxi/modules/agents/runtime/middlewares/tool_error_guard.py"] },
+      { "order": 9, "actor": "接管点", "title": "安全边界消费 steer", "detail": "工具批次与 checkpoint 之后消费 steer，旧 Run yielded，同一 Turn 创建下一 Run 接续。", "paths": ["backend/yuxi/modules/agents/runtime/middlewares/steer.py", "backend/yuxi/modules/agents/services/run_lifecycle.py"] },
+      { "order": 10, "actor": "终态", "title": "收敛结果并推送 / 恢复", "detail": "owner 在数据库事务中收敛 Run 与 Turn；事件经 Redis/SSE 推送，断线时客户端读 PostgreSQL 快照恢复。", "paths": ["backend/yuxi/modules/agents/services/run_lifecycle.py", "backend/yuxi/api/sse.py", "frontend/src/modules/session/model/sessionRuntime.js"] }
+    ]
+  },
+  {
+    "id": "document-ingest",
+    "title": "文档入库与检索链路",
+    "scenario": "管理员上传文档或接入外部资料库，成员提问时检索并回到原文。",
+    "summary": "入库是上传 → 暂存 → 解析 → 分块 → 索引的后台作业链路；检索是向量与关键词混合召回后的权限内结果装配。",
+    "relatedModules": ["knowledge", "background-jobs", "data-infra"],
+    "steps": [
+      { "order": 1, "actor": "接入层", "title": "上传 / URL / 工作区原件", "detail": "路由校验权限并适配响应；上传对象在请求内转为字节或借用的二进制流，不在请求对象外保存。", "paths": ["backend/yuxi/api/routers/knowledge", "backend/yuxi/api/uploads.py"] },
+      { "order": 2, "actor": "知识域", "title": "哈希去重与 MinIO 暂存", "detail": "uploads 用例共用上传、URL 与工作区原件的哈希及独立 MinIO 暂存。", "paths": ["backend/yuxi/modules/knowledge/services/uploads.py"] },
+      { "order": 3, "actor": "知识域", "title": "事务内发布目录、文件与作业", "detail": "目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。", "paths": ["backend/yuxi/modules/knowledge/services/imports.py", "backend/yuxi/modules/knowledge/services/directories.py"] },
+      { "order": 4, "actor": "后台作业", "title": "worker 领取解析作业", "detail": "worker 通过 owner、heartbeat 与 lease 执行已登记作业，失败时调用领域 failure hook 收敛文件状态。", "paths": ["backend/yuxi/workers/background_jobs.py", "backend/yuxi/modules/background_jobs/registry.py"] },
+      { "order": 5, "actor": "解析", "title": "格式解析为 Markdown 目录", "detail": "infrastructure/document_parsing 生成完整本地 Markdown 目录，engine 按配置选择 MinerU、OCR 等实现。", "paths": ["backend/yuxi/infrastructure/document_parsing/parser.py", "backend/yuxi/infrastructure/document_parsing/engines"] },
+      { "order": 6, "actor": "分块", "title": "语义分块", "detail": "chunking/dispatcher 与预设按文档类型与配置切分，保留标题与位置信息。", "paths": ["backend/yuxi/modules/knowledge/chunking/dispatcher.py"] },
+      { "order": 7, "actor": "索引", "title": "向量化写入 Milvus", "detail": "embedding 与 Milvus 存储适配写入向量索引；图谱构建另走提交准入与 Job。", "paths": ["backend/yuxi/modules/knowledge/storage/milvus.py", "backend/yuxi/modules/knowledge/services/graph_build.py"] },
+      { "order": 8, "actor": "检索", "title": "向量 + 关键词混合检索", "detail": "retrieval 用例执行混合召回与重排，可见性由 knowledge access 解析。", "paths": ["backend/yuxi/modules/knowledge/services/retrieval.py", "backend/yuxi/modules/knowledge/access.py"] },
+      { "order": 9, "actor": "回答", "title": "引用回到原文", "detail": "引用保留文件身份与行范围，Agent 或知识库 MCP 在授权范围内返回并可核对原文。", "paths": ["backend/yuxi/modules/knowledge/mcp", "backend/yuxi/modules/knowledge/preview.py"] }
+    ]
+  },
+  {
+    "id": "approval-wait",
+    "title": "人工审批与等待恢复",
+    "scenario": "工具调用需要成员确认，或智能体向成员提出结构化问题。",
+    "summary": "等待不是新对话：等待点绑定具体 Run，确认后在同一 Turn 创建下一段 Run，历史与上下文保持连续。",
+    "relatedModules": ["agent-runtime", "workspace", "identity"],
+    "steps": [
+      { "order": 1, "actor": "运行时", "title": "工具批次请求审批", "detail": "HumanInTheLoopMiddleware 在下一次工具执行前生成审批请求与待执行命令。", "paths": ["backend/yuxi/modules/agents/runtime/tool_approval.py"] },
+      { "order": 2, "actor": "终态", "title": "Run interrupted，Turn waiting", "detail": "当前 Run 进入 interrupted，Turn 进入 waiting，并保存绑定该 Run 的等待点。", "paths": ["backend/yuxi/modules/agents/services/run_lifecycle.py", "backend/yuxi/modules/agents/models/turns.py"] },
+      { "order": 3, "actor": "前端", "title": "对话内展示审批卡片", "detail": "等待期间拒绝普通消息；成员可查看命令、回答问题或处理审批。", "paths": ["frontend/src/modules/session/model/sessionRuntime.js"] },
+      { "order": 4, "actor": "接入层", "title": "提交审批结果", "detail": "结构化回答或审批结果作为新的 Input 接收，绑定等待点。", "paths": ["backend/yuxi/modules/agents/services/inputs.py", "backend/yuxi/api/routers/public_v1/agents"] },
+      { "order": 5, "actor": "调度器", "title": "同一 Turn 创建新 Run", "detail": "消费等待点后沿当前 Turn 产生下一段 Run，而不是新建 Turn。", "paths": ["backend/yuxi/modules/agents/services/scheduler.py"] },
+      { "order": 6, "actor": "运行时", "title": "恢复或拒绝执行", "detail": "恢复后继续工具批次；拒绝则按工具错误路径收敛，结果仍归当前 Turn。", "paths": ["backend/yuxi/modules/agents/runtime/tool_approval.py", "backend/yuxi/modules/agents/runtime/middlewares"] }
+    ]
+  },
+  {
+    "id": "background-schedule",
+    "title": "后台作业与定时任务",
+    "scenario": "知识解析、评估、图谱构建与用户自建定时任务在请求之外执行。",
+    "summary": "三套机制共享 PostgreSQL 事实与 Redis/ARQ 投递模式，但各自拥有独立状态模型与执行槽。",
+    "relatedModules": ["background-jobs", "knowledge", "data-infra"],
+    "steps": [
+      { "order": 1, "actor": "业务域", "title": "事务内登记 Job", "detail": "service 登记持久 job_type + handler_version + payload，业务终态与登记同事务。", "paths": ["backend/yuxi/modules/background_jobs/service.py"] },
+      { "order": 2, "actor": "投递", "title": "提交后 dispatch", "detail": "owning transaction 提交后通过 dispatch 入口投递；启动与周期 publisher 补发 pending 行。", "paths": ["backend/yuxi/modules/background_jobs/dispatch.py"] },
+      { "order": 3, "actor": "worker", "title": "领取并心跳续租", "detail": "worker 从 registry 惰性加载领域 Handler，以唯一 owner、heartbeat 和 lease 执行。", "paths": ["backend/yuxi/workers/background_jobs.py", "backend/yuxi/modules/background_jobs/registry.py"] },
+      { "order": 4, "actor": "执行", "title": "领域 Handler 执行", "detail": "知识解析、评估与图谱 action 分别执行；中间态绑定 BackgroundJob / attempt owner。", "paths": ["backend/yuxi/modules/knowledge/services/background_jobs.py", "backend/yuxi/modules/knowledge/services/graph_build.py"] },
+      { "order": 5, "actor": "取消", "title": "先保存取消意图", "detail": "取消先持久化请求，由执行方在安全检查点响应，执行方拥有进度与终态。", "paths": ["backend/yuxi/modules/background_jobs/service.py"] },
+      { "order": 6, "actor": "定时任务", "title": "到期提交 Input", "detail": "调度服务锁定到期 occurrence，向目标会话提交 Input，随后由会话队列领取。", "paths": ["backend/yuxi/modules/agents/services/scheduled_tasks.py", "backend/yuxi/modules/extensions/plugins/schedules"] },
+      { "order": 7, "actor": "容量", "title": "执行槽隔离", "detail": "共享 ARQ worker 的执行槽由 Compose 配置，后台作业 PG claim 上限 4，不占满 AgentRun 容量。", "paths": ["docker-compose.yml", "backend/yuxi/workers/arq.py"] }
+    ]
+  }
+]

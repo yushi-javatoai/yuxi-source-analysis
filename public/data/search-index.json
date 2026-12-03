@@ -1,0 +1,3252 @@
+[
+  {
+    "id": "module:agent-runtime",
+    "type": "module",
+    "title": "Agent 运行链路与调度",
+    "subtitle": "Input → Turn → Run 的持久状态机与 LangGraph 执行图",
+    "keywords": [
+      "接收事实与执行事实分离，Run 由唯一 lease 拥有，steer 在安全边界接续同一 Turn。",
+      "Input",
+      "Receipt",
+      "Turn",
+      "Run",
+      "Run Lease",
+      "Steer",
+      "人工审批",
+      "Middlewares"
+    ],
+    "text": "Input → Turn → Run 的持久状态机与 LangGraph 执行图 接收事实与执行事实分离，Run 由唯一 lease 拥有，steer 在安全边界接续同一 Turn。 接收用户输入并持久化 Input、Receipt 与冻结的执行配置，保证幂等与可恢复。 调度器在 Thread 锁下原子创建 Turn、首个 pending Run 与正式 Message，follow-up 单条 FIFO、steer 优先。 worker 取得 Run lease 后准备 Context，进入 LangGraph Agent runtime，执行模型与工具循环。 在工具批次与 checkpoint 之后设置安全接管点，处理 steer、人工等待与终态收敛。 接收事务保存 Input 原始内容、Receipt 与提交级文件引用，配置在接收时冻结。 消费事务原子生成正式 Message、Turn 与首个 Run；提交后才向 ARQ 投递，未投递的 pending Run 由恢复扫描补投。 running / cancel_requested 的 Run 必须由唯一 attempt lease 拥有，心跳只能由当前 owner 续租。 steer 按原接收序号消费连续就绪前缀；安全接管点固定消费批次，旧 Run yielded，同一 Turn 创建下一 Run。 人工等待使 Run interrupted、Turn waiting；结构化回答或审批消费等待点后在同一 Turn 恢复。",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/services/inputs.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/inputs.py",
+    "subtitle": "Agent 运行链路与调度 · Input 接收、幂等回执与附件绑定",
+    "keywords": [
+      "Input 接收、幂等回执与附件绑定",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/inputs.py Input 接收、幂等回执与附件绑定",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Finputs.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/services/scheduler.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/scheduler.py",
+    "subtitle": "Agent 运行链路与调度 · 优先队列领取，原子创建 Turn / Run / Message",
+    "keywords": [
+      "优先队列领取，原子创建 Turn / Run / Message",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/scheduler.py 优先队列领取，原子创建 Turn / Run / Message",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Fscheduler.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/services/runner.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/runner.py",
+    "subtitle": "Agent 运行链路与调度 · worker 执行编排、lease 与心跳",
+    "keywords": [
+      "worker 执行编排、lease 与心跳",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/runner.py worker 执行编排、lease 与心跳",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Frunner.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/services/leases.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/leases.py",
+    "subtitle": "Agent 运行链路与调度 · 运行租约所有权与续租",
+    "keywords": [
+      "运行租约所有权与续租",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/leases.py 运行租约所有权与续租",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Fleases.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/services/run_lifecycle.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/run_lifecycle.py",
+    "subtitle": "Agent 运行链路与调度 · 终态锁序、steer 裁决与投影",
+    "keywords": [
+      "终态锁序、steer 裁决与投影",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/run_lifecycle.py 终态锁序、steer 裁决与投影",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Frun_lifecycle.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/runtime/agent_backends",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/agent_backends",
+    "subtitle": "Agent 运行链路与调度 · LangGraph 执行图实现与显式注册",
+    "keywords": [
+      "LangGraph 执行图实现与显式注册",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/agent_backends LangGraph 执行图实现与显式注册",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fagent_backends"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/runtime/middlewares",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/middlewares",
+    "subtitle": "Agent 运行链路与调度 · 13 个模型与工具策略中间件",
+    "keywords": [
+      "13 个模型与工具策略中间件",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/middlewares 13 个模型与工具策略中间件",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fmiddlewares"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/runtime/tool_approval.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/tool_approval.py",
+    "subtitle": "Agent 运行链路与调度 · HumanInTheLoopMiddleware 审批",
+    "keywords": [
+      "HumanInTheLoopMiddleware 审批",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/tool_approval.py HumanInTheLoopMiddleware 审批",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Ftool_approval.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/runtime/context.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/context.py",
+    "subtitle": "Agent 运行链路与调度 · Run 级 Context 装配",
+    "keywords": [
+      "Run 级 Context 装配",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/context.py Run 级 Context 装配",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fcontext.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/permissions.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/permissions.py",
+    "subtitle": "Agent 运行链路与调度 · 可见、管理与运行权限",
+    "keywords": [
+      "可见、管理与运行权限",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/permissions.py 可见、管理与运行权限",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fpermissions.py"
+  },
+  {
+    "id": "path:agent-runtime:backend/yuxi/modules/agents/models/runs.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/models/runs.py",
+    "subtitle": "Agent 运行链路与调度 · Run、attempt 与 lease_expires_at",
+    "keywords": [
+      "Run、attempt 与 lease_expires_at",
+      "Agent 运行链路与调度"
+    ],
+    "text": "backend/yuxi/modules/agents/models/runs.py Run、attempt 与 lease_expires_at",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels%2Fruns.py"
+  },
+  {
+    "id": "doc:agent-runtime:ARCHITECTURE.md",
+    "type": "doc",
+    "title": "ARCHITECTURE.md",
+    "subtitle": "Agent 运行链路与调度 · 智能体运行链路 1–10 步",
+    "keywords": [
+      "智能体运行链路 1–10 步"
+    ],
+    "text": "ARCHITECTURE.md 智能体运行链路 1–10 步",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "doc:agent-runtime:docs/mechanisms/agent-runtime.md",
+    "type": "doc",
+    "title": "docs/mechanisms/agent-runtime.md",
+    "subtitle": "Agent 运行链路与调度 · Agent 运行时",
+    "keywords": [
+      "Agent 运行时"
+    ],
+    "text": "docs/mechanisms/agent-runtime.md Agent 运行时",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "doc:agent-runtime:docs/mechanisms/agent-request-queue.md",
+    "type": "doc",
+    "title": "docs/mechanisms/agent-request-queue.md",
+    "subtitle": "Agent 运行链路与调度 · 请求队列与等待控制",
+    "keywords": [
+      "请求队列与等待控制"
+    ],
+    "text": "docs/mechanisms/agent-request-queue.md 请求队列与等待控制",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "doc:agent-runtime:docs/agents/middleware.md",
+    "type": "doc",
+    "title": "docs/agents/middleware.md",
+    "subtitle": "Agent 运行链路与调度 · 中间件",
+    "keywords": [
+      "中间件"
+    ],
+    "text": "docs/agents/middleware.md 中间件",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "doc:agent-runtime:docs/agents/session-cooperation.md",
+    "type": "doc",
+    "title": "docs/agents/session-cooperation.md",
+    "subtitle": "Agent 运行链路与调度 · 会话协作",
+    "keywords": [
+      "会话协作"
+    ],
+    "text": "docs/agents/session-cooperation.md 会话协作",
+    "route": "/modules/agent-runtime"
+  },
+  {
+    "id": "module:extensions",
+    "type": "module",
+    "title": "工具 · MCP · Skills · 插件体系",
+    "subtitle": "按权限动态开放的可扩展能力面",
+    "keywords": [
+      "通用工具直接选择，插件专属 MCP 由入口 Skill 激活；每次出站复查当前用户、配置、工具与连接。",
+      "MCP",
+      "Skills",
+      "部署插件",
+      "工具目录",
+      "OAuth"
+    ],
+    "text": "按权限动态开放的可扩展能力面 通用工具直接选择，插件专属 MCP 由入口 Skill 激活；每次出站复查当前用户、配置、工具与连接。 维护工具目录、发现与运行策略，工具集合归本次 Run 的 Context 并在运行内复用。 管理远程 MCP 服务器、个人 OAuth / 静态凭证连接与加密存储。 组织共享与个人 Skills 的索引、草稿、文件编辑与用户投影。 提供显式注册的部署插件接口，交付入口 Skill、专属工具与 MCP 连接。 插件对应普通业务对象与平台 PluginMiddleware 适配器，构图固定顺序，平台拥有激活判定。 MCP 配置、协议、授权事务与个人 HTTP 适配分属对应模块，未连接时保持普通聊天可用。 共享 Skill 编辑通过文件修订值拒绝过期保存；授权变更按共享行锁、用户投影锁顺序提交。 工具与管理员测试复用同一 web 服务，每次调用读取当前有效配置。",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/tools/catalog.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/tools/catalog.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 工具目录与发现",
+    "keywords": [
+      "工具目录与发现",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/tools/catalog.py 工具目录与发现",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Ftools%2Fcatalog.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/tools/runtime.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/tools/runtime.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 运行期工具集合",
+    "keywords": [
+      "运行期工具集合",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/tools/runtime.py 运行期工具集合",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Ftools%2Fruntime.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/mcp/service.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/mcp/service.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · MCP 连接、可用性与工具目录",
+    "keywords": [
+      "MCP 连接、可用性与工具目录",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/mcp/service.py MCP 连接、可用性与工具目录",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fmcp%2Fservice.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/mcp/oauth_service.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/mcp/oauth_service.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · OAuth 事务、行锁与世代",
+    "keywords": [
+      "OAuth 事务、行锁与世代",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/mcp/oauth_service.py OAuth 事务、行锁与世代",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fmcp%2Foauth_service.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/skills/personal.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/skills/personal.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 个人 Skill 文件访问",
+    "keywords": [
+      "个人 Skill 文件访问",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/skills/personal.py 个人 Skill 文件访问",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fskills%2Fpersonal.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/skills/projection.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/skills/projection.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 共享 Skill 到用户的投影",
+    "keywords": [
+      "共享 Skill 到用户的投影",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/skills/projection.py 共享 Skill 到用户的投影",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fskills%2Fprojection.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/plugins/registry.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/plugins/registry.py",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 部署插件显式元组与顺序",
+    "keywords": [
+      "部署插件显式元组与顺序",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/registry.py 部署插件显式元组与顺序",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fregistry.py"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/plugins/abridge",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/plugins/abridge",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · aBridge 设备与委托接入",
+    "keywords": [
+      "aBridge 设备与委托接入",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/abridge aBridge 设备与委托接入",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fabridge"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/plugins/schedules",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/plugins/schedules",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 定时任务插件",
+    "keywords": [
+      "定时任务插件",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/schedules 定时任务插件",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fschedules"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/plugins/knowledge",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/plugins/knowledge",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 知识库专属 MCP 声明",
+    "keywords": [
+      "知识库专属 MCP 声明",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/knowledge 知识库专属 MCP 声明",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fknowledge"
+  },
+  {
+    "id": "path:extensions:backend/yuxi/modules/extensions/web",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/web",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 网络搜索与网页抓取",
+    "keywords": [
+      "网络搜索与网页抓取",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "backend/yuxi/modules/extensions/web 网络搜索与网页抓取",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fweb"
+  },
+  {
+    "id": "doc:extensions:docs/mechanisms/mcp.md",
+    "type": "doc",
+    "title": "docs/mechanisms/mcp.md",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · MCP 授权与运行身份",
+    "keywords": [
+      "MCP 授权与运行身份"
+    ],
+    "text": "docs/mechanisms/mcp.md MCP 授权与运行身份",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "doc:extensions:docs/agents/tools-system.md",
+    "type": "doc",
+    "title": "docs/agents/tools-system.md",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 工具系统",
+    "keywords": [
+      "工具系统"
+    ],
+    "text": "docs/agents/tools-system.md 工具系统",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "doc:extensions:docs/agents/skills-management.md",
+    "type": "doc",
+    "title": "docs/agents/skills-management.md",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · Skills 管理",
+    "keywords": [
+      "Skills 管理"
+    ],
+    "text": "docs/agents/skills-management.md Skills 管理",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "doc:extensions:docs/agents/plugin-development.md",
+    "type": "doc",
+    "title": "docs/agents/plugin-development.md",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · 插件开发",
+    "keywords": [
+      "插件开发"
+    ],
+    "text": "docs/agents/plugin-development.md 插件开发",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "doc:extensions:docs/advanced/abridge.md",
+    "type": "doc",
+    "title": "docs/advanced/abridge.md",
+    "subtitle": "工具 · MCP · Skills · 插件体系 · aBridge 接入",
+    "keywords": [
+      "aBridge 接入"
+    ],
+    "text": "docs/advanced/abridge.md aBridge 接入",
+    "route": "/modules/extensions"
+  },
+  {
+    "id": "module:knowledge",
+    "type": "module",
+    "title": "知识库 RAG 与知识图谱",
+    "subtitle": "从文档解析到混合检索、引用与图谱评估",
+    "keywords": [
+      "文档入库与检索是两条独立链路：解析与索引交给后台作业，检索在权限交集内完成并保留原文引用。",
+      "知识库",
+      "Milvus",
+      "知识图谱",
+      "RAG 评估",
+      "文档解析"
+    ],
+    "text": "从文档解析到混合检索、引用与图谱评估 文档入库与检索是两条独立链路：解析与索引交给后台作业，检索在权限交集内完成并保留原文引用。 管理知识库、分块、检索、图谱与评估的业务状态与生命周期。 编排上传、URL 与工作区原件的哈希、暂存、解析、分块与索引流水线。 提供向量与关键词混合检索、重排、引用转换与知识库 MCP。 从已索引文档块构建 Neo4j 图谱，并用问答集评估检索与生成效果。 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 删除用例登记 tombstone 与清理 outbox，worker 处理已登记文件。 引用保留文件身份和行范围，关闭 Knowledge 时不装配路由与 manager。 图谱构建拥有提交准入与投影锁，worker 独立消费 action。",
+    "route": "/modules/knowledge"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/services/uploads.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/services/uploads.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 上传、URL、哈希与 MinIO 暂存",
+    "keywords": [
+      "上传、URL、哈希与 MinIO 暂存",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/services/uploads.py 上传、URL、哈希与 MinIO 暂存",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices%2Fuploads.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/services/bases.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/services/bases.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 知识库元数据生命周期",
+    "keywords": [
+      "知识库元数据生命周期",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/services/bases.py 知识库元数据生命周期",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices%2Fbases.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/services/retrieval.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/services/retrieval.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 混合检索与重排",
+    "keywords": [
+      "混合检索与重排",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/services/retrieval.py 混合检索与重排",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices%2Fretrieval.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/services/graph_build.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/services/graph_build.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 图谱提交准入与 Job 登记",
+    "keywords": [
+      "图谱提交准入与 Job 登记",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/services/graph_build.py 图谱提交准入与 Job 登记",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices%2Fgraph_build.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/chunking/dispatcher.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/chunking/dispatcher.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 分块调度与预设",
+    "keywords": [
+      "分块调度与预设",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/chunking/dispatcher.py 分块调度与预设",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fchunking%2Fdispatcher.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/storage/milvus.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/storage/milvus.py",
+    "subtitle": "知识库 RAG 与知识图谱 · Milvus 存储适配",
+    "keywords": [
+      "Milvus 存储适配",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/storage/milvus.py Milvus 存储适配",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fstorage%2Fmilvus.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/graphs/service.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/graphs/service.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 图谱状态与投影",
+    "keywords": [
+      "图谱状态与投影",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/graphs/service.py 图谱状态与投影",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fgraphs%2Fservice.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/evaluation/service.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/evaluation/service.py",
+    "subtitle": "知识库 RAG 与知识图谱 · RAG 评估",
+    "keywords": [
+      "RAG 评估",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/evaluation/service.py RAG 评估",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fevaluation%2Fservice.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/modules/knowledge/manager.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/manager.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 执行器配置与装配",
+    "keywords": [
+      "执行器配置与装配",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/modules/knowledge/manager.py 执行器配置与装配",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fmanager.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/infrastructure/document_parsing/parser.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/document_parsing/parser.py",
+    "subtitle": "知识库 RAG 与知识图谱 · 格式解析与 Markdown 产物",
+    "keywords": [
+      "格式解析与 Markdown 产物",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/infrastructure/document_parsing/parser.py 格式解析与 Markdown 产物",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fdocument_parsing%2Fparser.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/infrastructure/document_parsing/engines/mineru.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/document_parsing/engines/mineru.py",
+    "subtitle": "知识库 RAG 与知识图谱 · MinerU 解析引擎",
+    "keywords": [
+      "MinerU 解析引擎",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/infrastructure/document_parsing/engines/mineru.py MinerU 解析引擎",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fdocument_parsing%2Fengines%2Fmineru.py"
+  },
+  {
+    "id": "path:knowledge:backend/yuxi/infrastructure/neo4j/manager.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/neo4j/manager.py",
+    "subtitle": "知识库 RAG 与知识图谱 · Neo4j 客户端",
+    "keywords": [
+      "Neo4j 客户端",
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "backend/yuxi/infrastructure/neo4j/manager.py Neo4j 客户端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fneo4j%2Fmanager.py"
+  },
+  {
+    "id": "doc:knowledge:docs/mechanisms/knowledge-base.md",
+    "type": "doc",
+    "title": "docs/mechanisms/knowledge-base.md",
+    "subtitle": "知识库 RAG 与知识图谱 · 知识库两条链路与状态机",
+    "keywords": [
+      "知识库两条链路与状态机"
+    ],
+    "text": "docs/mechanisms/knowledge-base.md 知识库两条链路与状态机",
+    "route": "/modules/knowledge"
+  },
+  {
+    "id": "doc:knowledge:docs/advanced/document-processing.md",
+    "type": "doc",
+    "title": "docs/advanced/document-processing.md",
+    "subtitle": "知识库 RAG 与知识图谱 · 文档处理与 OCR",
+    "keywords": [
+      "文档处理与 OCR"
+    ],
+    "text": "docs/advanced/document-processing.md 文档处理与 OCR",
+    "route": "/modules/knowledge"
+  },
+  {
+    "id": "doc:knowledge:docs/advanced/knowledge-base-graph.md",
+    "type": "doc",
+    "title": "docs/advanced/knowledge-base-graph.md",
+    "subtitle": "知识库 RAG 与知识图谱 · 知识图谱",
+    "keywords": [
+      "知识图谱"
+    ],
+    "text": "docs/advanced/knowledge-base-graph.md 知识图谱",
+    "route": "/modules/knowledge"
+  },
+  {
+    "id": "doc:knowledge:docs/intro/evaluation.md",
+    "type": "doc",
+    "title": "docs/intro/evaluation.md",
+    "subtitle": "知识库 RAG 与知识图谱 · 知识库评估",
+    "keywords": [
+      "知识库评估"
+    ],
+    "text": "docs/intro/evaluation.md 知识库评估",
+    "route": "/modules/knowledge"
+  },
+  {
+    "id": "module:identity",
+    "type": "module",
+    "title": "身份、权限与企业认证",
+    "subtitle": "Human、App 与 end_user 的统一 ActorScope",
+    "keywords": [
+      "后端权限检查始终是最终边界；企业登录与外部工具接入分别消费标准 OIDC / MCP 协议。",
+      "身份与权限",
+      "ActorScope",
+      "OIDC",
+      "API Key"
+    ],
+    "text": "Human、App 与 end_user 的统一 ActorScope 后端权限检查始终是最终边界；企业登录与外部工具接入分别消费标准 OIDC / MCP 协议。 维护用户、部门、权限、凭据与 OIDC 账号用例。 校验 Public API Key，解析 App 与 end_user 身份，并转换为完整 ActorScope。 为知识库、工具与智能体提供资源级权限筛选。 提供可选的 OIDC 身份签发端，限定显式登记的静态客户端。 JWT 或 API Key 身份转为完整 ActorScope，再交给业务用例。 前端守卫只负责页面体验，后端权限检查是最终边界。 内部 Agent 使用 Knowledge SDK Auth，按可信运行用户与会话签发五分钟凭据。 MCP OAuth 回调绑定用户、浏览器与配置修订，由当前 JWT 用户确认后发布。",
+    "route": "/modules/identity"
+  },
+  {
+    "id": "path:identity:backend/yuxi/modules/identity/security.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/identity/security.py",
+    "subtitle": "身份、权限与企业认证 · JWT 与凭据安全",
+    "keywords": [
+      "JWT 与凭据安全",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/modules/identity/security.py JWT 与凭据安全",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fsecurity.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/modules/identity/oidc.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/identity/oidc.py",
+    "subtitle": "身份、权限与企业认证 · OIDC 账号用例",
+    "keywords": [
+      "OIDC 账号用例",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/modules/identity/oidc.py OIDC 账号用例",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Foidc.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/modules/identity/permissions/resource_permission.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/identity/permissions/resource_permission.py",
+    "subtitle": "身份、权限与企业认证 · 资源权限筛选",
+    "keywords": [
+      "资源权限筛选",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/modules/identity/permissions/resource_permission.py 资源权限筛选",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fpermissions%2Fresource_permission.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/modules/identity/services/public_auth.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/identity/services/public_auth.py",
+    "subtitle": "身份、权限与企业认证 · Key / App / end_user 身份解析",
+    "keywords": [
+      "Key / App / end_user 身份解析",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/modules/identity/services/public_auth.py Key / App / end_user 身份解析",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fservices%2Fpublic_auth.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/modules/identity/services/api_keys.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/identity/services/api_keys.py",
+    "subtitle": "身份、权限与企业认证 · API Key 生命周期",
+    "keywords": [
+      "API Key 生命周期",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/modules/identity/services/api_keys.py API Key 生命周期",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fservices%2Fapi_keys.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/api/dependencies/auth.py",
+    "type": "path",
+    "title": "backend/yuxi/api/dependencies/auth.py",
+    "subtitle": "身份、权限与企业认证 · 请求身份依赖",
+    "keywords": [
+      "请求身份依赖",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/api/dependencies/auth.py 请求身份依赖",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Fdependencies%2Fauth.py"
+  },
+  {
+    "id": "path:identity:backend/yuxi/api/routers/public_v1/agents",
+    "type": "path",
+    "title": "backend/yuxi/api/routers/public_v1/agents",
+    "subtitle": "身份、权限与企业认证 · JWT / API Key → ActorScope",
+    "keywords": [
+      "JWT / API Key → ActorScope",
+      "身份、权限与企业认证"
+    ],
+    "text": "backend/yuxi/api/routers/public_v1/agents JWT / API Key → ActorScope",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Frouters%2Fpublic_v1%2Fagents"
+  },
+  {
+    "id": "doc:identity:docs/mechanisms/resource-permissions.md",
+    "type": "doc",
+    "title": "docs/mechanisms/resource-permissions.md",
+    "subtitle": "身份、权限与企业认证 · 资源权限",
+    "keywords": [
+      "资源权限"
+    ],
+    "text": "docs/mechanisms/resource-permissions.md 资源权限",
+    "route": "/modules/identity"
+  },
+  {
+    "id": "doc:identity:docs/intro/model-config.md",
+    "type": "doc",
+    "title": "docs/intro/model-config.md",
+    "subtitle": "身份、权限与企业认证 · 模型配置",
+    "keywords": [
+      "模型配置"
+    ],
+    "text": "docs/intro/model-config.md 模型配置",
+    "route": "/modules/identity"
+  },
+  {
+    "id": "module:workspace",
+    "type": "module",
+    "title": "工作区与沙盒执行",
+    "subtitle": "Workdir、no-follow 文件边界与隔离执行环境",
+    "keywords": [
+      "宿主文件访问经 fd-relative 校验；container 与 Cube 两条执行路径共享同一持久 Workdir。",
+      "UserWorkspace",
+      "Workdir",
+      "Sandbox",
+      "Cube"
+    ],
+    "text": "Workdir、no-follow 文件边界与隔离执行环境 宿主文件访问经 fd-relative 校验；container 与 Cube 两条执行路径共享同一持久 Workdir。 提供 UserWorkspace 路径映射、no-follow 文件操作与 Workdir 生命周期。 为 Viewer、附件、Artifact、Run 与协作会话提供统一的持久路径解析。 管理 Cube 持久 VM 与 container 临时容器的执行后端。 按 UID 合并宿主写入与沙盒用量标记，执行软配额与空闲休眠。 每个用户拥有一个持久普通账号 VM，Workspace 与授权 Skills 共享宿主文件。 container 后端为每个 Run 懒创建临时容器；API / worker 只调用认证 HTTP。 达到软配额时拒绝文件上传，调度器保留等待启动的用户输入；用量回落后按原序派发。 用户 VM 在该用户无活动 Run 或操作时空闲休眠，Workdir 保留。",
+    "route": "/modules/workspace"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/workspace/workdir.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/workspace/workdir.py",
+    "subtitle": "工作区与沙盒执行 · Workdir 解析与生命周期",
+    "keywords": [
+      "Workdir 解析与生命周期",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/workspace/workdir.py Workdir 解析与生命周期",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fworkdir.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/workspace/filesystem.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/workspace/filesystem.py",
+    "subtitle": "工作区与沙盒执行 · no-follow 文件操作",
+    "keywords": [
+      "no-follow 文件操作",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/workspace/filesystem.py no-follow 文件操作",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Ffilesystem.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/workspace/runtime_paths.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/workspace/runtime_paths.py",
+    "subtitle": "工作区与沙盒执行 · Viewer 与沙盒共享的虚拟路径映射",
+    "keywords": [
+      "Viewer 与沙盒共享的虚拟路径映射",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/workspace/runtime_paths.py Viewer 与沙盒共享的虚拟路径映射",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fruntime_paths.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/workspace/services",
+    "type": "path",
+    "title": "backend/yuxi/modules/workspace/services",
+    "subtitle": "工作区与沙盒执行 · 工作区用例",
+    "keywords": [
+      "工作区用例",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/workspace/services 工作区用例",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fservices"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/agents/runtime/sandbox/cube.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/sandbox/cube.py",
+    "subtitle": "工作区与沙盒执行 · Cube 执行后端",
+    "keywords": [
+      "Cube 执行后端",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/sandbox/cube.py Cube 执行后端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fsandbox%2Fcube.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/agents/runtime/sandbox/cube_provider.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/sandbox/cube_provider.py",
+    "subtitle": "工作区与沙盒执行 · Cube 提供方",
+    "keywords": [
+      "Cube 提供方",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/sandbox/cube_provider.py Cube 提供方",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fsandbox%2Fcube_provider.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/agents/runtime/sandbox/container.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/sandbox/container.py",
+    "subtitle": "工作区与沙盒执行 · container 后端",
+    "keywords": [
+      "container 后端",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/sandbox/container.py container 后端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fsandbox%2Fcontainer.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/modules/agents/runtime/sandbox/backend.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/runtime/sandbox/backend.py",
+    "subtitle": "工作区与沙盒执行 · 沙盒后端契约",
+    "keywords": [
+      "沙盒后端契约",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/sandbox/backend.py 沙盒后端契约",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fsandbox%2Fbackend.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/sandbox_runner/main.py",
+    "type": "path",
+    "title": "backend/yuxi/sandbox_runner/main.py",
+    "subtitle": "工作区与沙盒执行 · 唯一持有 Docker socket 的进程",
+    "keywords": [
+      "唯一持有 Docker socket 的进程",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/sandbox_runner/main.py 唯一持有 Docker socket 的进程",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fsandbox_runner%2Fmain.py"
+  },
+  {
+    "id": "path:workspace:backend/yuxi/sandbox_runner/engine.py",
+    "type": "path",
+    "title": "backend/yuxi/sandbox_runner/engine.py",
+    "subtitle": "工作区与沙盒执行 · 容器执行引擎",
+    "keywords": [
+      "容器执行引擎",
+      "工作区与沙盒执行"
+    ],
+    "text": "backend/yuxi/sandbox_runner/engine.py 容器执行引擎",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fsandbox_runner%2Fengine.py"
+  },
+  {
+    "id": "doc:workspace:docs/mechanisms/sandbox.md",
+    "type": "doc",
+    "title": "docs/mechanisms/sandbox.md",
+    "subtitle": "工作区与沙盒执行 · 沙盒机制",
+    "keywords": [
+      "沙盒机制"
+    ],
+    "text": "docs/mechanisms/sandbox.md 沙盒机制",
+    "route": "/modules/workspace"
+  },
+  {
+    "id": "doc:workspace:docs/advanced/container-sandbox.md",
+    "type": "doc",
+    "title": "docs/advanced/container-sandbox.md",
+    "subtitle": "工作区与沙盒执行 · 容器沙盒",
+    "keywords": [
+      "容器沙盒"
+    ],
+    "text": "docs/advanced/container-sandbox.md 容器沙盒",
+    "route": "/modules/workspace"
+  },
+  {
+    "id": "doc:workspace:docs/advanced/sandbox-operations.md",
+    "type": "doc",
+    "title": "docs/advanced/sandbox-operations.md",
+    "subtitle": "工作区与沙盒执行 · 沙盒运维",
+    "keywords": [
+      "沙盒运维"
+    ],
+    "text": "docs/advanced/sandbox-operations.md 沙盒运维",
+    "route": "/modules/workspace"
+  },
+  {
+    "id": "doc:workspace:docs/agents/session-cooperation.md",
+    "type": "doc",
+    "title": "docs/agents/session-cooperation.md",
+    "subtitle": "工作区与沙盒执行 · 协作树共享 Workdir",
+    "keywords": [
+      "协作树共享 Workdir"
+    ],
+    "text": "docs/agents/session-cooperation.md 协作树共享 Workdir",
+    "route": "/modules/workspace"
+  },
+  {
+    "id": "module:background-jobs",
+    "type": "module",
+    "title": "后台任务与定时调度",
+    "subtitle": "三套共享 PostgreSQL 事实与 ARQ 投递的后台机制",
+    "keywords": [
+      "Agent 生命周期、用户定时任务与后台作业状态模型不同，不合并事实，但共享租约与投递模式。",
+      "后台作业",
+      "定时任务",
+      "ARQ",
+      "lease"
+    ],
+    "text": "三套共享 PostgreSQL 事实与 ARQ 投递的后台机制 Agent 生命周期、用户定时任务与后台作业状态模型不同，不合并事实，但共享租约与投递模式。 登记后台作业的 job_type、handler_version 与 payload，事务提交后投递。 worker 通过唯一 owner、heartbeat 与 lease 领取并执行作业，限制并发槽位。 维护用户自建 Agent 的定时任务定义与 occurrence，到期向目标会话提交 Input。 处理取消意图、失联维护与 PostgreSQL pending 行的周期补发。 业务 service 登记持久 job_type + handler_version + payload，事务提交后 dispatch。 JobTracker 内部直接使用持久记录，HTTP 观察按白名单序列化，列表不生成结果详情。 取消先保存请求，由执行方在安全检查点响应；进度与终态属于执行方。 后台作业 PG claim 上限为 4，不能占满 AgentRun 容量。",
+    "route": "/modules/background-jobs"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/background_jobs/service.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/background_jobs/service.py",
+    "subtitle": "后台任务与定时调度 · 作业登记与业务编排",
+    "keywords": [
+      "作业登记与业务编排",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/background_jobs/service.py 作业登记与业务编排",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fbackground_jobs%2Fservice.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/background_jobs/dispatch.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/background_jobs/dispatch.py",
+    "subtitle": "后台任务与定时调度 · 提交后投递入口",
+    "keywords": [
+      "提交后投递入口",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/background_jobs/dispatch.py 提交后投递入口",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fbackground_jobs%2Fdispatch.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/background_jobs/registry.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/background_jobs/registry.py",
+    "subtitle": "后台任务与定时调度 · 领域 Handler 惰性加载",
+    "keywords": [
+      "领域 Handler 惰性加载",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/background_jobs/registry.py 领域 Handler 惰性加载",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fbackground_jobs%2Fregistry.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/workers/arq.py",
+    "type": "path",
+    "title": "backend/yuxi/workers/arq.py",
+    "subtitle": "后台任务与定时调度 · ARQ worker 设置",
+    "keywords": [
+      "ARQ worker 设置",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/workers/arq.py ARQ worker 设置",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fworkers%2Farq.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/workers/background_jobs.py",
+    "type": "path",
+    "title": "backend/yuxi/workers/background_jobs.py",
+    "subtitle": "后台任务与定时调度 · 作业领取、执行与失联维护",
+    "keywords": [
+      "作业领取、执行与失联维护",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/workers/background_jobs.py 作业领取、执行与失联维护",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fworkers%2Fbackground_jobs.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/agents/models/scheduled_tasks.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/models/scheduled_tasks.py",
+    "subtitle": "后台任务与定时调度 · 定时任务持久化模型",
+    "keywords": [
+      "定时任务持久化模型",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/agents/models/scheduled_tasks.py 定时任务持久化模型",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels%2Fscheduled_tasks.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/agents/repositories/scheduled_tasks.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/repositories/scheduled_tasks.py",
+    "subtitle": "后台任务与定时调度 · 调度查询",
+    "keywords": [
+      "调度查询",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/agents/repositories/scheduled_tasks.py 调度查询",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Frepositories%2Fscheduled_tasks.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/agents/services/scheduled_tasks.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/agents/services/scheduled_tasks.py",
+    "subtitle": "后台任务与定时调度 · 调度用例与 Input 提交",
+    "keywords": [
+      "调度用例与 Input 提交",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/agents/services/scheduled_tasks.py 调度用例与 Input 提交",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Fscheduled_tasks.py"
+  },
+  {
+    "id": "path:background-jobs:backend/yuxi/modules/extensions/plugins/schedules",
+    "type": "path",
+    "title": "backend/yuxi/modules/extensions/plugins/schedules",
+    "subtitle": "后台任务与定时调度 · Agent 侧定时任务工具",
+    "keywords": [
+      "Agent 侧定时任务工具",
+      "后台任务与定时调度"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/schedules Agent 侧定时任务工具",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fschedules"
+  },
+  {
+    "id": "doc:background-jobs:ARCHITECTURE.md",
+    "type": "doc",
+    "title": "ARCHITECTURE.md",
+    "subtitle": "后台任务与定时调度 · 后台任务",
+    "keywords": [
+      "后台任务"
+    ],
+    "text": "ARCHITECTURE.md 后台任务",
+    "route": "/modules/background-jobs"
+  },
+  {
+    "id": "doc:background-jobs:docs/mechanisms/knowledge-base.md",
+    "type": "doc",
+    "title": "docs/mechanisms/knowledge-base.md",
+    "subtitle": "后台任务与定时调度 · 知识库后台作业与恢复",
+    "keywords": [
+      "知识库后台作业与恢复"
+    ],
+    "text": "docs/mechanisms/knowledge-base.md 知识库后台作业与恢复",
+    "route": "/modules/background-jobs"
+  },
+  {
+    "id": "module:frontend-session",
+    "type": "module",
+    "title": "前端会话工作区",
+    "subtitle": "Vue 3 模块边界、Thread 运行时与 SSE 恢复",
+    "keywords": [
+      "会话状态按 Thread 持有；断线时读取 PostgreSQL 快照恢复，不从相邻 Run 推断结果。",
+      "sessionRuntime",
+      "SSE 与快照恢复"
+    ],
+    "text": "Vue 3 模块边界、Thread 运行时与 SSE 恢复 会话状态按 Thread 持有；断线时读取 PostgreSQL 快照恢复，不从相邻 Run 推断结果。 以 app / pages / modules / shared / apis 分层约束前端依赖方向。 sessionRuntime 按 Thread 持有授权详情与共享 item 投影，共用 reducer 与单个运行订阅。 ThreadTimeline 负责首读、滚动与分页；sessionInput 负责冻结提交、幂等重试与接收交接。 filePreviewSession 管理预览标签、缓存与对象 URL 的生命周期。 模块不能依赖 app / pages，shared 不能依赖业务模块或 API，由 ESLint 检查别名与动态导入。 ThreadTimeline 拥有首读、滚动与分页触发；普通历史与指定 Turn 使用各自读取范围。 预览加载器只向仍属于当前请求的缓存项发布结果，失效请求回收自己的 URL。 新 TypeScript 逻辑经 strict 类型检查，build 先执行 typecheck。",
+    "route": "/modules/frontend-session"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/app/main.js",
+    "type": "path",
+    "title": "frontend/src/app/main.js",
+    "subtitle": "前端会话工作区 · 应用挂载",
+    "keywords": [
+      "应用挂载",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/app/main.js 应用挂载",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapp%2Fmain.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/app/router",
+    "type": "path",
+    "title": "frontend/src/app/router",
+    "subtitle": "前端会话工作区 · 路由与访问守卫",
+    "keywords": [
+      "路由与访问守卫",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/app/router 路由与访问守卫",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapp%2Frouter"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/modules/session/model/sessionRuntime.js",
+    "type": "path",
+    "title": "frontend/src/modules/session/model/sessionRuntime.js",
+    "subtitle": "前端会话工作区 · Thread 级运行时与 item 投影",
+    "keywords": [
+      "Thread 级运行时与 item 投影",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/modules/session/model/sessionRuntime.js Thread 级运行时与 item 投影",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fsession%2Fmodel%2FsessionRuntime.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/modules/session/model/useAgentRunStream.js",
+    "type": "path",
+    "title": "frontend/src/modules/session/model/useAgentRunStream.js",
+    "subtitle": "前端会话工作区 · SSE / fetch 流订阅",
+    "keywords": [
+      "SSE / fetch 流订阅",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/modules/session/model/useAgentRunStream.js SSE / fetch 流订阅",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fsession%2Fmodel%2FuseAgentRunStream.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/modules/workspace/model/filePreviewSession.js",
+    "type": "path",
+    "title": "frontend/src/modules/workspace/model/filePreviewSession.js",
+    "subtitle": "前端会话工作区 · 预览会话与对象 URL 回收",
+    "keywords": [
+      "预览会话与对象 URL 回收",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/modules/workspace/model/filePreviewSession.js 预览会话与对象 URL 回收",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fworkspace%2Fmodel%2FfilePreviewSession.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/shared/model/theme.js",
+    "type": "path",
+    "title": "frontend/src/shared/model/theme.js",
+    "subtitle": "前端会话工作区 · 主题状态",
+    "keywords": [
+      "主题状态",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/shared/model/theme.js 主题状态",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fshared%2Fmodel%2Ftheme.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/apis/base.js",
+    "type": "path",
+    "title": "frontend/src/apis/base.js",
+    "subtitle": "前端会话工作区 · 请求、鉴权与错误处理",
+    "keywords": [
+      "请求、鉴权与错误处理",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/apis/base.js 请求、鉴权与错误处理",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapis%2Fbase.js"
+  },
+  {
+    "id": "path:frontend-session:frontend/src/apis/agent_api.js",
+    "type": "path",
+    "title": "frontend/src/apis/agent_api.js",
+    "subtitle": "前端会话工作区 · Public Session API 调用",
+    "keywords": [
+      "Public Session API 调用",
+      "前端会话工作区"
+    ],
+    "text": "frontend/src/apis/agent_api.js Public Session API 调用",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapis%2Fagent_api.js"
+  },
+  {
+    "id": "doc:frontend-session:ARCHITECTURE.md",
+    "type": "doc",
+    "title": "ARCHITECTURE.md",
+    "subtitle": "前端会话工作区 · 前端代码地图",
+    "keywords": [
+      "前端代码地图"
+    ],
+    "text": "ARCHITECTURE.md 前端代码地图",
+    "route": "/modules/frontend-session"
+  },
+  {
+    "id": "doc:frontend-session:docs/develop-guides/decisions/implemented/2026-11-17-thread-session-reading.md",
+    "type": "doc",
+    "title": "docs/develop-guides/decisions/implemented/2026-11-17-thread-session-reading.md",
+    "subtitle": "前端会话工作区 · 会话工作区与 Thread 阅读",
+    "keywords": [
+      "会话工作区与 Thread 阅读"
+    ],
+    "text": "docs/develop-guides/decisions/implemented/2026-11-17-thread-session-reading.md 会话工作区与 Thread 阅读",
+    "route": "/modules/frontend-session"
+  },
+  {
+    "id": "module:data-infra",
+    "type": "module",
+    "title": "数据与基础设施层",
+    "subtitle": "事实、投递、对象、向量与图谱的职责划分",
+    "keywords": [
+      "PostgreSQL 保存业务事实，Redis 承担投递与事件，对象、向量与图谱各归其存储边界。",
+      "Milvus",
+      "知识图谱",
+      "SSE 与快照恢复"
+    ],
+    "text": "事实、投递、对象、向量与图谱的职责划分 PostgreSQL 保存业务事实，Redis 承担投递与事件，对象、向量与图谱各归其存储边界。 PostgreSQL 保存业务数据、知识元数据、持久 Input 队列、Turn / Run 与 LangGraph checkpoint。 Redis 提供 ARQ 投递、运行事件、取消信号与跨进程配置 / 模型缓存。 MinIO 保存附件草稿、知识库原始文件与对象数据。 Milvus 提供向量检索，Neo4j 保存知识图谱，OIDC 封装企业认证，observability 封装日志与 Langfuse。 企业认证中心由部署方 OIDC 服务提供；Yuxi 不保存 Keycloak 部署模板或认证数据库。 app-init 在 advisory lock 内建立或校验 Schema，再同步系统配置、内置供应商、Agent、MCP 与 Skill 来源。 基础设施只封装客户端；业务 key、事件语义与加密载荷留在对应模块。 Compose 服务包括 api、worker、frontend、postgres、redis、minio、milvus、etcd、graph、sandbox-runner、sandbox-image、mineru-api、storage-init、app-init。",
+    "route": "/modules/data-infra"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/postgres/models.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/postgres/models.py",
+    "subtitle": "数据与基础设施层 · business 与 knowledge 两套 metadata",
+    "keywords": [
+      "business 与 knowledge 两套 metadata",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/postgres/models.py business 与 knowledge 两套 metadata",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fpostgres%2Fmodels.py"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/postgres/schema.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/postgres/schema.py",
+    "subtitle": "数据与基础设施层 · 只读 Schema 版本检查",
+    "keywords": [
+      "只读 Schema 版本检查",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/postgres/schema.py 只读 Schema 版本检查",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fpostgres%2Fschema.py"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/redis",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/redis",
+    "subtitle": "数据与基础设施层 · Redis 连接边界",
+    "keywords": [
+      "Redis 连接边界",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/redis Redis 连接边界",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fredis"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/minio",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/minio",
+    "subtitle": "数据与基础设施层 · 对象存储客户端",
+    "keywords": [
+      "对象存储客户端",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/minio 对象存储客户端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fminio"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/neo4j/manager.py",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/neo4j/manager.py",
+    "subtitle": "数据与基础设施层 · Neo4j 客户端",
+    "keywords": [
+      "Neo4j 客户端",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/neo4j/manager.py Neo4j 客户端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fneo4j%2Fmanager.py"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/oidc",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/oidc",
+    "subtitle": "数据与基础设施层 · OIDC 客户端",
+    "keywords": [
+      "OIDC 客户端",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/oidc OIDC 客户端",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Foidc"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/infrastructure/observability",
+    "type": "path",
+    "title": "backend/yuxi/infrastructure/observability",
+    "subtitle": "数据与基础设施层 · 日志与 Langfuse",
+    "keywords": [
+      "日志与 Langfuse",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/infrastructure/observability 日志与 Langfuse",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fobservability"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/modules/knowledge/storage/milvus.py",
+    "type": "path",
+    "title": "backend/yuxi/modules/knowledge/storage/milvus.py",
+    "subtitle": "数据与基础设施层 · Milvus 适配",
+    "keywords": [
+      "Milvus 适配",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/storage/milvus.py Milvus 适配",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fstorage%2Fmilvus.py"
+  },
+  {
+    "id": "path:data-infra:backend/yuxi/migrations/schema.py",
+    "type": "path",
+    "title": "backend/yuxi/migrations/schema.py",
+    "subtitle": "数据与基础设施层 · DDL 与空库基线",
+    "keywords": [
+      "DDL 与空库基线",
+      "数据与基础设施层"
+    ],
+    "text": "backend/yuxi/migrations/schema.py DDL 与空库基线",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmigrations%2Fschema.py"
+  },
+  {
+    "id": "path:data-infra:docker-compose.yml",
+    "type": "path",
+    "title": "docker-compose.yml",
+    "subtitle": "数据与基础设施层 · 14 个服务的运行时拓扑",
+    "keywords": [
+      "14 个服务的运行时拓扑",
+      "数据与基础设施层"
+    ],
+    "text": "docker-compose.yml 14 个服务的运行时拓扑",
+    "route": "/source-tree?path=docker-compose.yml"
+  },
+  {
+    "id": "doc:data-infra:ARCHITECTURE.md",
+    "type": "doc",
+    "title": "ARCHITECTURE.md",
+    "subtitle": "数据与基础设施层 · 共享技术边界",
+    "keywords": [
+      "共享技术边界"
+    ],
+    "text": "ARCHITECTURE.md 共享技术边界",
+    "route": "/modules/data-infra"
+  },
+  {
+    "id": "doc:data-infra:docs/advanced/deployment.md",
+    "type": "doc",
+    "title": "docs/advanced/deployment.md",
+    "subtitle": "数据与基础设施层 · 生产部署与隔离",
+    "keywords": [
+      "生产部署与隔离"
+    ],
+    "text": "docs/advanced/deployment.md 生产部署与隔离",
+    "route": "/modules/data-infra"
+  },
+  {
+    "id": "flow:chat-roundtrip",
+    "type": "flow",
+    "title": "一次对话的完整链路",
+    "subtitle": "用户在会话工作台发送一条消息，得到流式输出或人工审批等待。",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "前端会话工作区",
+      "工具 · MCP · Skills · 插件体系",
+      "工作区与沙盒执行",
+      "数据与基础设施层"
+    ],
+    "text": "接收事实、调度事实与执行事实分属三个事务边界；worker 只在取得 lease 后执行，SSE 事件与 PostgreSQL 快照共同支撑前端恢复。 收集输入并提交 SessionThreadView 收集文本、图片、附件、模型与审批配置，agent_api.js 调用 Public Session API。 身份转为 ActorScope JWT 或 API Key 被解析为完整 ActorScope，连同有序消息与配置交给 inputs 用例。 持久化 Input 与 Receipt 锁定 Thread，验证作用域与幂等回执，保存 Input 原始内容、提交级文件引用并绑定附件。 原子创建 Turn 与首个 Run 在线程锁下领取就绪队头，创建 Turn、pending Run 与正式 Message；follow-up 单条 FIFO，steer 优先。 提交后经 ARQ 投递 owning transaction 提交后才投递 pending Run；恢复扫描可补投未成功投递的同一个 Run。 取得 Run lease 并准备 Context 核验输入、执行用户与 Workdir 授权，启动心跳续租，准备 Context 并提交 write-once 运行清单。 LangGraph 执行模型与工具循环 Agent 后端组合 Workdir、Skills、插件、MCP、审批与摘要能力，中间件执行模型和工具策略。 工具调用与人工审批 BaseTool 回调发布开始与进度；需要审批时中断等待，普通工具循环保持同一 Run。 安全边界消费 steer 工具批次与 checkpoint 之后消费 steer，旧 Run yielded，同一 Turn 创建下一 Run 接续。 收敛结果并推送 / 恢复 owner 在数据库事务中收敛 Run 与 Turn；事件经 Redis/SSE 推送，断线时客户端读 PostgreSQL 快照恢复。",
+    "route": "/flows/chat-roundtrip"
+  },
+  {
+    "id": "step:chat-roundtrip:1",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 收集输入并提交",
+    "subtitle": "前端",
+    "keywords": [
+      "frontend/src/modules/session",
+      "frontend/src/apis/agent_api.js"
+    ],
+    "text": "SessionThreadView 收集文本、图片、附件、模型与审批配置，agent_api.js 调用 Public Session API。",
+    "route": "/flows/chat-roundtrip#step-1"
+  },
+  {
+    "id": "step:chat-roundtrip:2",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 身份转为 ActorScope",
+    "subtitle": "接入层",
+    "keywords": [
+      "backend/yuxi/api/routers/public_v1/agents",
+      "backend/yuxi/modules/agents/services/inputs.py"
+    ],
+    "text": "JWT 或 API Key 被解析为完整 ActorScope，连同有序消息与配置交给 inputs 用例。",
+    "route": "/flows/chat-roundtrip#step-2"
+  },
+  {
+    "id": "step:chat-roundtrip:3",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 持久化 Input 与 Receipt",
+    "subtitle": "业务域",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/inputs.py",
+      "backend/yuxi/modules/agents/receipts.py"
+    ],
+    "text": "锁定 Thread，验证作用域与幂等回执，保存 Input 原始内容、提交级文件引用并绑定附件。",
+    "route": "/flows/chat-roundtrip#step-3"
+  },
+  {
+    "id": "step:chat-roundtrip:4",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 原子创建 Turn 与首个 Run",
+    "subtitle": "调度器",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/scheduler.py"
+    ],
+    "text": "在线程锁下领取就绪队头，创建 Turn、pending Run 与正式 Message；follow-up 单条 FIFO，steer 优先。",
+    "route": "/flows/chat-roundtrip#step-4"
+  },
+  {
+    "id": "step:chat-roundtrip:5",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 提交后经 ARQ 投递",
+    "subtitle": "投递",
+    "keywords": [
+      "backend/yuxi/workers/arq.py",
+      "backend/yuxi/modules/agents/services/scheduler.py"
+    ],
+    "text": "owning transaction 提交后才投递 pending Run；恢复扫描可补投未成功投递的同一个 Run。",
+    "route": "/flows/chat-roundtrip#step-5"
+  },
+  {
+    "id": "step:chat-roundtrip:6",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 取得 Run lease 并准备 Context",
+    "subtitle": "worker",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/runner.py",
+      "backend/yuxi/modules/agents/services/leases.py",
+      "backend/yuxi/modules/agents/runtime/context.py"
+    ],
+    "text": "核验输入、执行用户与 Workdir 授权，启动心跳续租，准备 Context 并提交 write-once 运行清单。",
+    "route": "/flows/chat-roundtrip#step-6"
+  },
+  {
+    "id": "step:chat-roundtrip:7",
+    "type": "flow",
+    "title": "一次对话的完整链路 · LangGraph 执行模型与工具循环",
+    "subtitle": "运行时",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/agent_backends",
+      "backend/yuxi/modules/agents/runtime/middlewares"
+    ],
+    "text": "Agent 后端组合 Workdir、Skills、插件、MCP、审批与摘要能力，中间件执行模型和工具策略。",
+    "route": "/flows/chat-roundtrip#step-7"
+  },
+  {
+    "id": "step:chat-roundtrip:8",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 工具调用与人工审批",
+    "subtitle": "运行时",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/tool_approval.py",
+      "backend/yuxi/modules/agents/runtime/middlewares/tool_error_guard.py"
+    ],
+    "text": "BaseTool 回调发布开始与进度；需要审批时中断等待，普通工具循环保持同一 Run。",
+    "route": "/flows/chat-roundtrip#step-8"
+  },
+  {
+    "id": "step:chat-roundtrip:9",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 安全边界消费 steer",
+    "subtitle": "接管点",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/middlewares/steer.py",
+      "backend/yuxi/modules/agents/services/run_lifecycle.py"
+    ],
+    "text": "工具批次与 checkpoint 之后消费 steer，旧 Run yielded，同一 Turn 创建下一 Run 接续。",
+    "route": "/flows/chat-roundtrip#step-9"
+  },
+  {
+    "id": "step:chat-roundtrip:10",
+    "type": "flow",
+    "title": "一次对话的完整链路 · 收敛结果并推送 / 恢复",
+    "subtitle": "终态",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/run_lifecycle.py",
+      "backend/yuxi/api/sse.py",
+      "frontend/src/modules/session/model/sessionRuntime.js"
+    ],
+    "text": "owner 在数据库事务中收敛 Run 与 Turn；事件经 Redis/SSE 推送，断线时客户端读 PostgreSQL 快照恢复。",
+    "route": "/flows/chat-roundtrip#step-10"
+  },
+  {
+    "id": "flow:document-ingest",
+    "type": "flow",
+    "title": "文档入库与检索链路",
+    "subtitle": "管理员上传文档或接入外部资料库，成员提问时检索并回到原文。",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "后台任务与定时调度",
+      "数据与基础设施层"
+    ],
+    "text": "入库是上传 → 暂存 → 解析 → 分块 → 索引的后台作业链路；检索是向量与关键词混合召回后的权限内结果装配。 上传 / URL / 工作区原件 路由校验权限并适配响应；上传对象在请求内转为字节或借用的二进制流，不在请求对象外保存。 哈希去重与 MinIO 暂存 uploads 用例共用上传、URL 与工作区原件的哈希及独立 MinIO 暂存。 事务内发布目录、文件与作业 目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。 worker 领取解析作业 worker 通过 owner、heartbeat 与 lease 执行已登记作业，失败时调用领域 failure hook 收敛文件状态。 格式解析为 Markdown 目录 infrastructure/document_parsing 生成完整本地 Markdown 目录，engine 按配置选择 MinerU、OCR 等实现。 语义分块 chunking/dispatcher 与预设按文档类型与配置切分，保留标题与位置信息。 向量化写入 Milvus embedding 与 Milvus 存储适配写入向量索引；图谱构建另走提交准入与 Job。 向量 + 关键词混合检索 retrieval 用例执行混合召回与重排，可见性由 knowledge access 解析。 引用回到原文 引用保留文件身份与行范围，Agent 或知识库 MCP 在授权范围内返回并可核对原文。",
+    "route": "/flows/document-ingest"
+  },
+  {
+    "id": "step:document-ingest:1",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 上传 / URL / 工作区原件",
+    "subtitle": "接入层",
+    "keywords": [
+      "backend/yuxi/api/routers/knowledge",
+      "backend/yuxi/api/uploads.py"
+    ],
+    "text": "路由校验权限并适配响应；上传对象在请求内转为字节或借用的二进制流，不在请求对象外保存。",
+    "route": "/flows/document-ingest#step-1"
+  },
+  {
+    "id": "step:document-ingest:2",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 哈希去重与 MinIO 暂存",
+    "subtitle": "知识域",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/services/uploads.py"
+    ],
+    "text": "uploads 用例共用上传、URL 与工作区原件的哈希及独立 MinIO 暂存。",
+    "route": "/flows/document-ingest#step-2"
+  },
+  {
+    "id": "step:document-ingest:3",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 事务内发布目录、文件与作业",
+    "subtitle": "知识域",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/services/imports.py",
+      "backend/yuxi/modules/knowledge/services/directories.py"
+    ],
+    "text": "目录与导入 service 在同一 PostgreSQL 事务中发布真实目录、唯一名称、文件、幂等回执及作业，提交后投递。",
+    "route": "/flows/document-ingest#step-3"
+  },
+  {
+    "id": "step:document-ingest:4",
+    "type": "flow",
+    "title": "文档入库与检索链路 · worker 领取解析作业",
+    "subtitle": "后台作业",
+    "keywords": [
+      "backend/yuxi/workers/background_jobs.py",
+      "backend/yuxi/modules/background_jobs/registry.py"
+    ],
+    "text": "worker 通过 owner、heartbeat 与 lease 执行已登记作业，失败时调用领域 failure hook 收敛文件状态。",
+    "route": "/flows/document-ingest#step-4"
+  },
+  {
+    "id": "step:document-ingest:5",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 格式解析为 Markdown 目录",
+    "subtitle": "解析",
+    "keywords": [
+      "backend/yuxi/infrastructure/document_parsing/parser.py",
+      "backend/yuxi/infrastructure/document_parsing/engines"
+    ],
+    "text": "infrastructure/document_parsing 生成完整本地 Markdown 目录，engine 按配置选择 MinerU、OCR 等实现。",
+    "route": "/flows/document-ingest#step-5"
+  },
+  {
+    "id": "step:document-ingest:6",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 语义分块",
+    "subtitle": "分块",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/chunking/dispatcher.py"
+    ],
+    "text": "chunking/dispatcher 与预设按文档类型与配置切分，保留标题与位置信息。",
+    "route": "/flows/document-ingest#step-6"
+  },
+  {
+    "id": "step:document-ingest:7",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 向量化写入 Milvus",
+    "subtitle": "索引",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/storage/milvus.py",
+      "backend/yuxi/modules/knowledge/services/graph_build.py"
+    ],
+    "text": "embedding 与 Milvus 存储适配写入向量索引；图谱构建另走提交准入与 Job。",
+    "route": "/flows/document-ingest#step-7"
+  },
+  {
+    "id": "step:document-ingest:8",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 向量 + 关键词混合检索",
+    "subtitle": "检索",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/services/retrieval.py",
+      "backend/yuxi/modules/knowledge/access.py"
+    ],
+    "text": "retrieval 用例执行混合召回与重排，可见性由 knowledge access 解析。",
+    "route": "/flows/document-ingest#step-8"
+  },
+  {
+    "id": "step:document-ingest:9",
+    "type": "flow",
+    "title": "文档入库与检索链路 · 引用回到原文",
+    "subtitle": "回答",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/mcp",
+      "backend/yuxi/modules/knowledge/preview.py"
+    ],
+    "text": "引用保留文件身份与行范围，Agent 或知识库 MCP 在授权范围内返回并可核对原文。",
+    "route": "/flows/document-ingest#step-9"
+  },
+  {
+    "id": "flow:approval-wait",
+    "type": "flow",
+    "title": "人工审批与等待恢复",
+    "subtitle": "工具调用需要成员确认，或智能体向成员提出结构化问题。",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "工作区与沙盒执行",
+      "身份、权限与企业认证"
+    ],
+    "text": "等待不是新对话：等待点绑定具体 Run，确认后在同一 Turn 创建下一段 Run，历史与上下文保持连续。 工具批次请求审批 HumanInTheLoopMiddleware 在下一次工具执行前生成审批请求与待执行命令。 Run interrupted，Turn waiting 当前 Run 进入 interrupted，Turn 进入 waiting，并保存绑定该 Run 的等待点。 对话内展示审批卡片 等待期间拒绝普通消息；成员可查看命令、回答问题或处理审批。 提交审批结果 结构化回答或审批结果作为新的 Input 接收，绑定等待点。 同一 Turn 创建新 Run 消费等待点后沿当前 Turn 产生下一段 Run，而不是新建 Turn。 恢复或拒绝执行 恢复后继续工具批次；拒绝则按工具错误路径收敛，结果仍归当前 Turn。",
+    "route": "/flows/approval-wait"
+  },
+  {
+    "id": "step:approval-wait:1",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · 工具批次请求审批",
+    "subtitle": "运行时",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/tool_approval.py"
+    ],
+    "text": "HumanInTheLoopMiddleware 在下一次工具执行前生成审批请求与待执行命令。",
+    "route": "/flows/approval-wait#step-1"
+  },
+  {
+    "id": "step:approval-wait:2",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · Run interrupted，Turn waiting",
+    "subtitle": "终态",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/run_lifecycle.py",
+      "backend/yuxi/modules/agents/models/turns.py"
+    ],
+    "text": "当前 Run 进入 interrupted，Turn 进入 waiting，并保存绑定该 Run 的等待点。",
+    "route": "/flows/approval-wait#step-2"
+  },
+  {
+    "id": "step:approval-wait:3",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · 对话内展示审批卡片",
+    "subtitle": "前端",
+    "keywords": [
+      "frontend/src/modules/session/model/sessionRuntime.js"
+    ],
+    "text": "等待期间拒绝普通消息；成员可查看命令、回答问题或处理审批。",
+    "route": "/flows/approval-wait#step-3"
+  },
+  {
+    "id": "step:approval-wait:4",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · 提交审批结果",
+    "subtitle": "接入层",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/inputs.py",
+      "backend/yuxi/api/routers/public_v1/agents"
+    ],
+    "text": "结构化回答或审批结果作为新的 Input 接收，绑定等待点。",
+    "route": "/flows/approval-wait#step-4"
+  },
+  {
+    "id": "step:approval-wait:5",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · 同一 Turn 创建新 Run",
+    "subtitle": "调度器",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/scheduler.py"
+    ],
+    "text": "消费等待点后沿当前 Turn 产生下一段 Run，而不是新建 Turn。",
+    "route": "/flows/approval-wait#step-5"
+  },
+  {
+    "id": "step:approval-wait:6",
+    "type": "flow",
+    "title": "人工审批与等待恢复 · 恢复或拒绝执行",
+    "subtitle": "运行时",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/tool_approval.py",
+      "backend/yuxi/modules/agents/runtime/middlewares"
+    ],
+    "text": "恢复后继续工具批次；拒绝则按工具错误路径收敛，结果仍归当前 Turn。",
+    "route": "/flows/approval-wait#step-6"
+  },
+  {
+    "id": "flow:background-schedule",
+    "type": "flow",
+    "title": "后台作业与定时任务",
+    "subtitle": "知识解析、评估、图谱构建与用户自建定时任务在请求之外执行。",
+    "keywords": [
+      "后台任务与定时调度",
+      "知识库 RAG 与知识图谱",
+      "数据与基础设施层"
+    ],
+    "text": "三套机制共享 PostgreSQL 事实与 Redis/ARQ 投递模式，但各自拥有独立状态模型与执行槽。 事务内登记 Job service 登记持久 job_type + handler_version + payload，业务终态与登记同事务。 提交后 dispatch owning transaction 提交后通过 dispatch 入口投递；启动与周期 publisher 补发 pending 行。 领取并心跳续租 worker 从 registry 惰性加载领域 Handler，以唯一 owner、heartbeat 和 lease 执行。 领域 Handler 执行 知识解析、评估与图谱 action 分别执行；中间态绑定 BackgroundJob / attempt owner。 先保存取消意图 取消先持久化请求，由执行方在安全检查点响应，执行方拥有进度与终态。 到期提交 Input 调度服务锁定到期 occurrence，向目标会话提交 Input，随后由会话队列领取。 执行槽隔离 共享 ARQ worker 的执行槽由 Compose 配置，后台作业 PG claim 上限 4，不占满 AgentRun 容量。",
+    "route": "/flows/background-schedule"
+  },
+  {
+    "id": "step:background-schedule:1",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 事务内登记 Job",
+    "subtitle": "业务域",
+    "keywords": [
+      "backend/yuxi/modules/background_jobs/service.py"
+    ],
+    "text": "service 登记持久 job_type + handler_version + payload，业务终态与登记同事务。",
+    "route": "/flows/background-schedule#step-1"
+  },
+  {
+    "id": "step:background-schedule:2",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 提交后 dispatch",
+    "subtitle": "投递",
+    "keywords": [
+      "backend/yuxi/modules/background_jobs/dispatch.py"
+    ],
+    "text": "owning transaction 提交后通过 dispatch 入口投递；启动与周期 publisher 补发 pending 行。",
+    "route": "/flows/background-schedule#step-2"
+  },
+  {
+    "id": "step:background-schedule:3",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 领取并心跳续租",
+    "subtitle": "worker",
+    "keywords": [
+      "backend/yuxi/workers/background_jobs.py",
+      "backend/yuxi/modules/background_jobs/registry.py"
+    ],
+    "text": "worker 从 registry 惰性加载领域 Handler，以唯一 owner、heartbeat 和 lease 执行。",
+    "route": "/flows/background-schedule#step-3"
+  },
+  {
+    "id": "step:background-schedule:4",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 领域 Handler 执行",
+    "subtitle": "执行",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/services/background_jobs.py",
+      "backend/yuxi/modules/knowledge/services/graph_build.py"
+    ],
+    "text": "知识解析、评估与图谱 action 分别执行；中间态绑定 BackgroundJob / attempt owner。",
+    "route": "/flows/background-schedule#step-4"
+  },
+  {
+    "id": "step:background-schedule:5",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 先保存取消意图",
+    "subtitle": "取消",
+    "keywords": [
+      "backend/yuxi/modules/background_jobs/service.py"
+    ],
+    "text": "取消先持久化请求，由执行方在安全检查点响应，执行方拥有进度与终态。",
+    "route": "/flows/background-schedule#step-5"
+  },
+  {
+    "id": "step:background-schedule:6",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 到期提交 Input",
+    "subtitle": "定时任务",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/scheduled_tasks.py",
+      "backend/yuxi/modules/extensions/plugins/schedules"
+    ],
+    "text": "调度服务锁定到期 occurrence，向目标会话提交 Input，随后由会话队列领取。",
+    "route": "/flows/background-schedule#step-6"
+  },
+  {
+    "id": "step:background-schedule:7",
+    "type": "flow",
+    "title": "后台作业与定时任务 · 执行槽隔离",
+    "subtitle": "容量",
+    "keywords": [
+      "docker-compose.yml",
+      "backend/yuxi/workers/arq.py"
+    ],
+    "text": "共享 ARQ worker 的执行槽由 Compose 配置，后台作业 PG claim 上限 4，不占满 AgentRun 容量。",
+    "route": "/flows/background-schedule#step-7"
+  },
+  {
+    "id": "concept:input",
+    "type": "concept",
+    "title": "Input",
+    "subtitle": "持久化的用户输入原始内容与接收事实，配置在接收时冻结，正文与附件 ID 永久保留。",
+    "keywords": [
+      "backend/yuxi/modules/agents/models/inputs.py"
+    ],
+    "text": "Input 持久化的用户输入原始内容与接收事实，配置在接收时冻结，正文与附件 ID 永久保留。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels%2Finputs.py"
+  },
+  {
+    "id": "concept:receipt",
+    "type": "concept",
+    "title": "Receipt",
+    "subtitle": "幂等接收回执，记录提交身份与命令目标，防止重复入队与重复投影。",
+    "keywords": [
+      "backend/yuxi/modules/agents/receipts.py"
+    ],
+    "text": "Receipt 幂等接收回执，记录提交身份与命令目标，防止重复入队与重复投影。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Freceipts.py"
+  },
+  {
+    "id": "concept:turn",
+    "type": "concept",
+    "title": "Turn",
+    "subtitle": "一轮工作，保存长期对话中的用户意图与等待点；结果以 result_run_id 指向的顶层 Run 为权威。",
+    "keywords": [
+      "backend/yuxi/modules/agents/models/turns.py"
+    ],
+    "text": "Turn 一轮工作，保存长期对话中的用户意图与等待点；结果以 result_run_id 指向的顶层 Run 为权威。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels%2Fturns.py"
+  },
+  {
+    "id": "concept:run",
+    "type": "concept",
+    "title": "Run",
+    "subtitle": "一次执行段。pending 是持久投递意图，running 必须由唯一 attempt lease 拥有。",
+    "keywords": [
+      "backend/yuxi/modules/agents/models/runs.py"
+    ],
+    "text": "Run 一次执行段。pending 是持久投递意图，running 必须由唯一 attempt lease 拥有。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels%2Fruns.py"
+  },
+  {
+    "id": "concept:lease",
+    "type": "concept",
+    "title": "Run Lease",
+    "subtitle": "worker 以进程 identity 与 job-attempt token 取得运行租约，心跳只能由当前 owner 续租。",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/leases.py"
+    ],
+    "text": "Run Lease worker 以进程 identity 与 job-attempt token 取得运行租约，心跳只能由当前 owner 续租。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Fleases.py"
+  },
+  {
+    "id": "concept:steer",
+    "type": "concept",
+    "title": "Steer",
+    "subtitle": "运行中消息优先于 follow-up，在工具批次或 checkpoint 后的安全边界消费，旧 Run yielded 并由同一 Turn 创建下一 Run。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/middlewares/steer.py"
+    ],
+    "text": "Steer 运行中消息优先于 follow-up，在工具批次或 checkpoint 后的安全边界消费，旧 Run yielded 并由同一 Turn 创建下一 Run。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fmiddlewares%2Fsteer.py"
+  },
+  {
+    "id": "concept:tool-approval",
+    "type": "concept",
+    "title": "人工审批",
+    "subtitle": "HumanInTheLoopMiddleware 在工具批次请求审批，Run interrupted、Turn waiting；确认后在同一 Turn 创建新 Run。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/tool_approval.py"
+    ],
+    "text": "人工审批 HumanInTheLoopMiddleware 在工具批次请求审批，Run interrupted、Turn waiting；确认后在同一 Turn 创建新 Run。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Ftool_approval.py"
+  },
+  {
+    "id": "concept:agent-backend",
+    "type": "concept",
+    "title": "Agent Backend",
+    "subtitle": "LangGraph 执行图的实现与显式注册，BaseAgent 统一工具事件、中间件与运行上下文。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/agent_backends"
+    ],
+    "text": "Agent Backend LangGraph 执行图的实现与显式注册，BaseAgent 统一工具事件、中间件与运行上下文。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fagent_backends"
+  },
+  {
+    "id": "concept:middleware",
+    "type": "concept",
+    "title": "Middlewares",
+    "subtitle": "模型与工具策略层，包含 steer、authorization、tool_error_guard 等 13 个中间件。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/middlewares"
+    ],
+    "text": "Middlewares 模型与工具策略层，包含 steer、authorization、tool_error_guard 等 13 个中间件。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fmiddlewares"
+  },
+  {
+    "id": "concept:mcp",
+    "type": "concept",
+    "title": "MCP",
+    "subtitle": "远程工具与知识连接协议；支持个人 OAuth / 静态凭证连接、加密存储与每次出站身份复核。",
+    "keywords": [
+      "backend/yuxi/modules/extensions/mcp"
+    ],
+    "text": "MCP 远程工具与知识连接协议；支持个人 OAuth / 静态凭证连接、加密存储与每次出站身份复核。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fmcp"
+  },
+  {
+    "id": "concept:skills",
+    "type": "concept",
+    "title": "Skills",
+    "subtitle": "共享索引、个人来源、草稿、文件编辑与投影组成的技能体系，用入口 Skill 交付私有工作方法。",
+    "keywords": [
+      "backend/yuxi/modules/extensions/skills"
+    ],
+    "text": "Skills 共享索引、个人来源、草稿、文件编辑与投影组成的技能体系，用入口 Skill 交付私有工作方法。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fskills"
+  },
+  {
+    "id": "concept:plugin",
+    "type": "concept",
+    "title": "部署插件",
+    "subtitle": "显式注册的受限 YuxiPlugin 接口，交付 plugin.py 与 skills/，声明专属工具和 MCP 连接。",
+    "keywords": [
+      "backend/yuxi/modules/extensions/plugins/registry.py"
+    ],
+    "text": "部署插件 显式注册的受限 YuxiPlugin 接口，交付 plugin.py 与 skills/，声明专属工具和 MCP 连接。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fregistry.py"
+  },
+  {
+    "id": "concept:knowledge-base",
+    "type": "concept",
+    "title": "知识库",
+    "subtitle": "文档解析、分块、向量与关键词混合检索、RAG 评估与知识图谱构建的业务域。",
+    "keywords": [
+      "backend/yuxi/modules/knowledge"
+    ],
+    "text": "知识库 文档解析、分块、向量与关键词混合检索、RAG 评估与知识图谱构建的业务域。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge"
+  },
+  {
+    "id": "concept:milvus",
+    "type": "concept",
+    "title": "Milvus",
+    "subtitle": "向量检索后端；知识库 chunk 与图谱向量索引通过 storage/implementations 封装访问。",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/storage/milvus.py"
+    ],
+    "text": "Milvus 向量检索后端；知识库 chunk 与图谱向量索引通过 storage/implementations 封装访问。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fstorage%2Fmilvus.py"
+  },
+  {
+    "id": "concept:graph",
+    "type": "concept",
+    "title": "知识图谱",
+    "subtitle": "从已索引文档块抽取实体与关系构建 Neo4j 图谱，管理构建动作与投影状态。",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/services/graph_build.py"
+    ],
+    "text": "知识图谱 从已索引文档块抽取实体与关系构建 Neo4j 图谱，管理构建动作与投影状态。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices%2Fgraph_build.py"
+  },
+  {
+    "id": "concept:evaluation",
+    "type": "concept",
+    "title": "RAG 评估",
+    "subtitle": "用自建问答集比较检索效果，计算召回、重排与生成指标。",
+    "keywords": [
+      "backend/yuxi/modules/knowledge/evaluation"
+    ],
+    "text": "RAG 评估 用自建问答集比较检索效果，计算召回、重排与生成指标。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fevaluation"
+  },
+  {
+    "id": "concept:document-parsing",
+    "type": "concept",
+    "title": "文档解析",
+    "subtitle": "Docling、MinerU、DeepSeek-OCR、PaddleOCR 与 RapidOCR 等引擎生成完整本地 Markdown 目录。",
+    "keywords": [
+      "backend/yuxi/infrastructure/document_parsing"
+    ],
+    "text": "文档解析 Docling、MinerU、DeepSeek-OCR、PaddleOCR 与 RapidOCR 等引擎生成完整本地 Markdown 目录。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fdocument_parsing"
+  },
+  {
+    "id": "concept:identity",
+    "type": "concept",
+    "title": "身份与权限",
+    "subtitle": "用户、部门、权限、凭据与 OIDC 账号用例，Public API Key 校验与 App/end_user 身份解析。",
+    "keywords": [
+      "backend/yuxi/modules/identity"
+    ],
+    "text": "身份与权限 用户、部门、权限、凭据与 OIDC 账号用例，Public API Key 校验与 App/end_user 身份解析。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity"
+  },
+  {
+    "id": "concept:workspace",
+    "type": "concept",
+    "title": "UserWorkspace",
+    "subtitle": "宿主路径映射与 no-follow 文件操作；Workdir 为 Viewer、附件、Artifact、Run 与协作会话提供同一持久路径。",
+    "keywords": [
+      "backend/yuxi/modules/workspace/workdir.py"
+    ],
+    "text": "UserWorkspace 宿主路径映射与 no-follow 文件操作；Workdir 为 Viewer、附件、Artifact、Run 与协作会话提供同一持久路径。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fworkdir.py"
+  },
+  {
+    "id": "concept:sandbox",
+    "type": "concept",
+    "title": "Sandbox",
+    "subtitle": "container 后端由 sandbox-runner 持有 Docker socket；Cube 后端每个用户拥有持久 Linux/KVM VM。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/sandbox"
+    ],
+    "text": "Sandbox container 后端由 sandbox-runner 持有 Docker socket；Cube 后端每个用户拥有持久 Linux/KVM VM。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fsandbox"
+  },
+  {
+    "id": "concept:background-job",
+    "type": "concept",
+    "title": "后台作业",
+    "subtitle": "知识解析、评估与图谱构建共享 PostgreSQL Job 行 + Redis/ARQ 投递，以 owner、heartbeat、lease 执行。",
+    "keywords": [
+      "backend/yuxi/modules/background_jobs"
+    ],
+    "text": "后台作业 知识解析、评估与图谱构建共享 PostgreSQL Job 行 + Redis/ARQ 投递，以 owner、heartbeat、lease 执行。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fbackground_jobs"
+  },
+  {
+    "id": "concept:scheduled-task",
+    "type": "concept",
+    "title": "定时任务",
+    "subtitle": "用户自建 Agent 的持久任务定义与 occurrence，到期向目标会话提交 Input。",
+    "keywords": [
+      "backend/yuxi/modules/agents/services/scheduled_tasks.py"
+    ],
+    "text": "定时任务 用户自建 Agent 的持久任务定义与 occurrence，到期向目标会话提交 Input。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices%2Fscheduled_tasks.py"
+  },
+  {
+    "id": "concept:session-runtime",
+    "type": "concept",
+    "title": "sessionRuntime",
+    "subtitle": "前端按 Thread 持有授权详情与共享 item 投影，共用 reducer 与单个运行订阅。",
+    "keywords": [
+      "frontend/src/modules/session/model/sessionRuntime.js"
+    ],
+    "text": "sessionRuntime 前端按 Thread 持有授权详情与共享 item 投影，共用 reducer 与单个运行订阅。",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fsession%2Fmodel%2FsessionRuntime.js"
+  },
+  {
+    "id": "concept:sse",
+    "type": "concept",
+    "title": "SSE 与快照恢复",
+    "subtitle": "Redis Stream 保存逐条公开事件；断线或过期时客户端读取 PostgreSQL 快照恢复。",
+    "keywords": [
+      "backend/yuxi/api/sse.py"
+    ],
+    "text": "SSE 与快照恢复 Redis Stream 保存逐条公开事件；断线或过期时客户端读取 PostgreSQL 快照恢复。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Fsse.py"
+  },
+  {
+    "id": "concept:workdir",
+    "type": "concept",
+    "title": "Workdir",
+    "subtitle": "Project 绑定的持久工作目录；managed Project 由服务端创建，linked Project 绑定用户已有目录。",
+    "keywords": [
+      "backend/yuxi/modules/workspace/workdir.py"
+    ],
+    "text": "Workdir Project 绑定的持久工作目录；managed Project 由服务端创建，linked Project 绑定用户已有目录。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fworkdir.py"
+  },
+  {
+    "id": "concept:context",
+    "type": "concept",
+    "title": "Context 装配",
+    "subtitle": "Run 准备阶段在 runtime 内装配 Context，工具目录归本次 Run 并在运行内复用。",
+    "keywords": [
+      "backend/yuxi/modules/agents/runtime/context.py"
+    ],
+    "text": "Context 装配 Run 准备阶段在 runtime 内装配 Context，工具目录归本次 Run 并在运行内复用。",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fcontext.py"
+  },
+  {
+    "id": "media:hero-conversation",
+    "type": "media",
+    "title": "食品安全合规分析会话",
+    "subtitle": "会话、任务状态与人工审批",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "前端会话工作区",
+      "工作区与沙盒执行"
+    ],
+    "text": "左侧显示分析结果，右侧列出 Markdown 报告与 HTML 矩阵。 对话、报告与工作区三栏协作，直观对应会话编排、Run 输出与文件预览链路。",
+    "route": "/showcase#hero-conversation"
+  },
+  {
+    "id": "media:long-task",
+    "type": "media",
+    "title": "长任务执行状态",
+    "subtitle": "会话、任务状态与人工审批",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "前端会话工作区",
+      "后台任务与定时调度"
+    ],
+    "text": "任务运行时可以跟进执行进度。 执行中状态、工具步骤与等待点可见，对应 Turn / Run 投影与 SSE 增量事件。",
+    "route": "/showcase#long-task"
+  },
+  {
+    "id": "media:command-approval",
+    "type": "media",
+    "title": "对话中的命令审批",
+    "subtitle": "会话、任务状态与人工审批",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "工作区与沙盒执行"
+    ],
+    "text": "智能体请求审批时，对话里会列出准备执行的命令，供成员确认。 对应 HumanInTheLoopMiddleware 的审批中断与同一 Turn 恢复执行。",
+    "route": "/showcase#command-approval"
+  },
+  {
+    "id": "media:kb-management",
+    "type": "media",
+    "title": "知识库管理",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "创建与维护知识库，查看文档规模与索引状态。 对应 knowledge/bases.py 的库元数据生命周期与 access.py 的可见性筛选。",
+    "route": "/showcase#kb-management"
+  },
+  {
+    "id": "media:doc-ingest",
+    "type": "media",
+    "title": "文档入库与解析状态",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "后台任务与定时调度"
+    ],
+    "text": "上传后的文档进入解析、分块与索引流水线，状态可追踪。 对应 uploads.py 的哈希暂存、后台作业与 document_parsing 解析引擎。",
+    "route": "/showcase#doc-ingest"
+  },
+  {
+    "id": "media:kb-types",
+    "type": "media",
+    "title": "知识库类型与外部数据源",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "支持自建知识库与飞书、Dify、Notion 等只读连接器。 外部资料库按连接器支持范围接入，检索权限仍由当前用户与知识服务裁决。",
+    "route": "/showcase#kb-types"
+  },
+  {
+    "id": "media:retrieval-test",
+    "type": "media",
+    "title": "检索测试与重排序",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "查看召回片段及重排结果，调校检索参数。 对应 retrieval.py 的向量 + 关键词混合检索与重排链路。",
+    "route": "/showcase#retrieval-test"
+  },
+  {
+    "id": "media:rag-eval",
+    "type": "media",
+    "title": "RAG 评估",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "用自建问答集比较检索与生成效果。 对应 knowledge/evaluation 的 evaluator 与指标计算。",
+    "route": "/showcase#rag-eval"
+  },
+  {
+    "id": "media:qa-generation",
+    "type": "media",
+    "title": "问答生成",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "前端会话工作区"
+    ],
+    "text": "基于检索结果生成带引用的回答。 回答引用保留文件身份与行范围，可回到原文核对。",
+    "route": "/showcase#qa-generation"
+  },
+  {
+    "id": "media:multi-hop",
+    "type": "media",
+    "title": "多跳问答生成",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "Agent 运行链路与调度"
+    ],
+    "text": "跨文档整合信息，支持多跳推理式回答。 多轮检索与上下文装配在本次 Run 内复用工具目录与知识选择。",
+    "route": "/showcase#multi-hop"
+  },
+  {
+    "id": "media:eval-results",
+    "type": "media",
+    "title": "评估结果",
+    "subtitle": "知识库、检索测试与 RAG 评估",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "后台任务与定时调度"
+    ],
+    "text": "对比不同配置下的检索与生成质量。 评估作为后台作业执行，结果按白名单序列化观察。",
+    "route": "/showcase#eval-results"
+  },
+  {
+    "id": "media:graph-browse",
+    "type": "media",
+    "title": "知识图谱浏览",
+    "subtitle": "知识图谱与知识导图",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "数据与基础设施层"
+    ],
+    "text": "浏览文档实体与关系形成的关系网络。 对应 graphs/service.py 与 Neo4j 投影；图谱向量同样写入 Milvus。",
+    "route": "/showcase#graph-browse"
+  },
+  {
+    "id": "media:graph-build",
+    "type": "media",
+    "title": "图谱构建与索引状态",
+    "subtitle": "知识图谱与知识导图",
+    "keywords": [
+      "知识库 RAG 与知识图谱",
+      "后台任务与定时调度"
+    ],
+    "text": "从已索引文档块抽取实体关系并跟踪构建状态。 graph_build.py 负责提交准入与 Job 登记，worker 独立消费 action。",
+    "route": "/showcase#graph-build"
+  },
+  {
+    "id": "media:knowledge-map",
+    "type": "media",
+    "title": "知识导图",
+    "subtitle": "知识图谱与知识导图",
+    "keywords": [
+      "知识库 RAG 与知识图谱"
+    ],
+    "text": "按目录与主题组织文件，从文件结构探索资料。 与图谱视图共享同一批文档与权限边界。",
+    "route": "/showcase#knowledge-map"
+  },
+  {
+    "id": "media:multi-agent",
+    "type": "media",
+    "title": "多智能体编排",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "Agent 运行链路与调度",
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "协作树中的成员拥有独立上下文、Thread 与 Run，以父关系和树内名称关联。 全树共享 Project Workdir，执行名额受 max_cooperation_concurrency 限制。",
+    "route": "/showcase#multi-agent"
+  },
+  {
+    "id": "media:agent-config",
+    "type": "media",
+    "title": "智能体配置",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "工具 · MCP · Skills · 插件体系",
+      "身份、权限与企业认证"
+    ],
+    "text": "为智能体选择模型、知识库、工具、Skills 与共享范围。 配置在接收 Input 时冻结，保证一次执行内的策略稳定。",
+    "route": "/showcase#agent-config"
+  },
+  {
+    "id": "media:subagent-parallel",
+    "type": "media",
+    "title": "子智能体并行执行",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "Agent 运行链路与调度"
+    ],
+    "text": "子任务拥有独立会话历史，运行状态可分别跟进。 各 Run 的 lease、结果与终态独立发布；取消边界按 Turn 与整树区分。",
+    "route": "/showcase#subagent-parallel"
+  },
+  {
+    "id": "media:skills-mcp",
+    "type": "media",
+    "title": "Skills 与 MCP 扩展",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "用入口 Skill 交付私有方法，按需激活插件专属 MCP 连接。 对应 extensions/skills 的共享索引与 mcp 的个人连接、OAuth 事务。",
+    "route": "/showcase#skills-mcp"
+  },
+  {
+    "id": "media:skill-edit",
+    "type": "media",
+    "title": "在线编辑 Skill",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "在浏览器中编辑 Skill 文件并保存为新版本。 共享编辑通过文件修订值拒绝过期保存。",
+    "route": "/showcase#skill-edit"
+  },
+  {
+    "id": "media:skill-perms",
+    "type": "media",
+    "title": "Skill 权限与依赖",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "工具 · MCP · Skills · 插件体系",
+      "身份、权限与企业认证"
+    ],
+    "text": "设置 Skill 的可见范围与依赖关系。 授权变更按共享行锁、用户投影锁顺序提交并刷新投影。",
+    "route": "/showcase#skill-perms"
+  },
+  {
+    "id": "media:builtin-tools",
+    "type": "media",
+    "title": "内置工具",
+    "subtitle": "智能体协作、Skills 与 MCP 工具",
+    "keywords": [
+      "工具 · MCP · Skills · 插件体系"
+    ],
+    "text": "查看智能体可用的内置工具与启用状态。 工具目录归本次 Run 的 Context，每次出站复查当前用户与配置。",
+    "route": "/showcase#builtin-tools"
+  },
+  {
+    "id": "media:workspace-preview",
+    "type": "media",
+    "title": "沙盒工作区与文件产物",
+    "subtitle": "沙盒工作区、文件预览与交付",
+    "keywords": [
+      "工作区与沙盒执行",
+      "Agent 运行链路与调度"
+    ],
+    "text": "预览智能体生成的 DeepAgents 版本更新简报。 预览由 workspace 的 runtime 虚拟路径映射提供，Viewer 与沙盒共用同一路径。",
+    "route": "/showcase#workspace-preview"
+  },
+  {
+    "id": "media:workspace-files",
+    "type": "media",
+    "title": "工作区文件管理",
+    "subtitle": "沙盒工作区、文件预览与交付",
+    "keywords": [
+      "工作区与沙盒执行"
+    ],
+    "text": "在项目工作区中浏览、整理生成的文件。 宿主写入与沙盒用量标记按 UID 合并，软配额在 worker 周期扫描。",
+    "route": "/showcase#workspace-files"
+  },
+  {
+    "id": "media:file-preview",
+    "type": "media",
+    "title": "在线文件预览",
+    "subtitle": "沙盒工作区、文件预览与交付",
+    "keywords": [
+      "工作区与沙盒执行",
+      "前端会话工作区"
+    ],
+    "text": "在浏览器中预览 Markdown、HTML 等交付物。 filePreviewSession 持有标签、缓存与对象 URL，随身份与视图作用域释放。",
+    "route": "/showcase#file-preview"
+  },
+  {
+    "id": "media:artifact-save",
+    "type": "media",
+    "title": "将交付文件保存到工作区",
+    "subtitle": "沙盒工作区、文件预览与交付",
+    "keywords": [
+      "工作区与沙盒执行",
+      "Agent 运行链路与调度"
+    ],
+    "text": "从对话中的交付卡片把文件保存到工作区继续使用。 正式 Agent 附件归 Workdir，附件事实归 PostgreSQL；下载读取走业务授权。",
+    "route": "/showcase#artifact-save"
+  },
+  {
+    "id": "media:team-governance",
+    "type": "media",
+    "title": "团队治理与运行管理",
+    "subtitle": "团队权限、模型配置与用量",
+    "keywords": [
+      "身份、权限与企业认证"
+    ],
+    "text": "按用户与部门治理智能体、知识库与工具的使用范围。 权限检查在后端始终是最终边界，前端守卫只负责体验。",
+    "route": "/showcase#team-governance"
+  },
+  {
+    "id": "media:dept-users",
+    "type": "media",
+    "title": "部门与用户管理",
+    "subtitle": "团队权限、模型配置与用量",
+    "keywords": [
+      "身份、权限与企业认证"
+    ],
+    "text": "管理后台的部门列表与用户列表。 对应 identity 的用户、部门、权限与凭据模型。",
+    "route": "/showcase#dept-users"
+  },
+  {
+    "id": "media:model-credentials",
+    "type": "media",
+    "title": "模型供应商与凭据管理",
+    "subtitle": "团队权限、模型配置与用量",
+    "keywords": [
+      "数据与基础设施层",
+      "身份、权限与企业认证"
+    ],
+    "text": "配置模型供应商与凭据，按会话选择可用模型。 模型适配与供应商配置位于 modules/models，凭据复用 system 的脱敏边界。",
+    "route": "/showcase#model-credentials"
+  },
+  {
+    "id": "media:system-monitor",
+    "type": "media",
+    "title": "系统监控看板",
+    "subtitle": "团队权限、模型配置与用量",
+    "keywords": [
+      "数据与基础设施层",
+      "后台任务与定时调度"
+    ],
+    "text": "查看服务健康与运行状态。 worker 健康上报与后台作业、运行租约共同构成可观察性。",
+    "route": "/showcase#system-monitor"
+  },
+  {
+    "id": "media:usage-metrics",
+    "type": "media",
+    "title": "用量与运行指标",
+    "subtitle": "团队权限、模型配置与用量",
+    "keywords": [
+      "数据与基础设施层"
+    ],
+    "text": "统计模型、工具与 Token 用量。 审计与用量由执行侧上报，业务终态仍归 PostgreSQL。",
+    "route": "/showcase#usage-metrics"
+  },
+  {
+    "id": "tree:backend/yuxi/api",
+    "type": "tree",
+    "title": "backend/yuxi/api",
+    "subtitle": "HTTP 适配层：路由、SSE、上传与身份依赖",
+    "keywords": [
+      "HTTP 适配层：路由、SSE、上传与身份依赖"
+    ],
+    "text": "backend/yuxi/api HTTP 适配层：路由、SSE、上传与身份依赖",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi"
+  },
+  {
+    "id": "tree:backend/yuxi/api/routers",
+    "type": "tree",
+    "title": "backend/yuxi/api/routers",
+    "subtitle": "按业务域注册的 HTTP 路由",
+    "keywords": [
+      "按业务域注册的 HTTP 路由"
+    ],
+    "text": "backend/yuxi/api/routers 按业务域注册的 HTTP 路由",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Frouters"
+  },
+  {
+    "id": "tree:backend/yuxi/api/routers/public_v1",
+    "type": "tree",
+    "title": "backend/yuxi/api/routers/public_v1",
+    "subtitle": "Public API 与 ActorScope 身份适配",
+    "keywords": [
+      "Public API 与 ActorScope 身份适配"
+    ],
+    "text": "backend/yuxi/api/routers/public_v1 Public API 与 ActorScope 身份适配",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Frouters%2Fpublic_v1"
+  },
+  {
+    "id": "tree:backend/yuxi/bootstrap",
+    "type": "tree",
+    "title": "backend/yuxi/bootstrap",
+    "subtitle": "启动装配：API、worker、app-init 与能力开关",
+    "keywords": [
+      "启动装配：API、worker、app-init 与能力开关"
+    ],
+    "text": "backend/yuxi/bootstrap 启动装配：API、worker、app-init 与能力开关",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fbootstrap"
+  },
+  {
+    "id": "tree:backend/yuxi/infrastructure",
+    "type": "tree",
+    "title": "backend/yuxi/infrastructure",
+    "subtitle": "技术连接：数据库、缓存、对象、图谱与解析引擎",
+    "keywords": [
+      "技术连接：数据库、缓存、对象、图谱与解析引擎"
+    ],
+    "text": "backend/yuxi/infrastructure 技术连接：数据库、缓存、对象、图谱与解析引擎",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure"
+  },
+  {
+    "id": "tree:backend/yuxi/infrastructure/document_parsing",
+    "type": "tree",
+    "title": "backend/yuxi/infrastructure/document_parsing",
+    "subtitle": "文档解析引擎与 Markdown 产物",
+    "keywords": [
+      "文档解析引擎与 Markdown 产物"
+    ],
+    "text": "backend/yuxi/infrastructure/document_parsing 文档解析引擎与 Markdown 产物",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fdocument_parsing"
+  },
+  {
+    "id": "tree:backend/yuxi/infrastructure/postgres",
+    "type": "tree",
+    "title": "backend/yuxi/infrastructure/postgres",
+    "subtitle": "业务 session 与 LangGraph checkpoint pool",
+    "keywords": [
+      "业务 session 与 LangGraph checkpoint pool"
+    ],
+    "text": "backend/yuxi/infrastructure/postgres 业务 session 与 LangGraph checkpoint pool",
+    "route": "/source-tree?path=backend%2Fyuxi%2Finfrastructure%2Fpostgres"
+  },
+  {
+    "id": "tree:backend/yuxi/migrations",
+    "type": "tree",
+    "title": "backend/yuxi/migrations",
+    "subtitle": "DDL 与空库 Schema 基线",
+    "keywords": [
+      "DDL 与空库 Schema 基线"
+    ],
+    "text": "backend/yuxi/migrations DDL 与空库 Schema 基线",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmigrations"
+  },
+  {
+    "id": "tree:backend/yuxi/modules",
+    "type": "tree",
+    "title": "backend/yuxi/modules",
+    "subtitle": "9 个业务域，用例在 services、查询在 repositories",
+    "keywords": [
+      "9 个业务域，用例在 services、查询在 repositories"
+    ],
+    "text": "backend/yuxi/modules 9 个业务域，用例在 services、查询在 repositories",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents",
+    "subtitle": "Input / Turn / Run、调度、runtime 与 sandbox",
+    "keywords": [
+      "Input ",
+      " Turn ",
+      " Run、调度、runtime 与 sandbox"
+    ],
+    "text": "backend/yuxi/modules/agents Input / Turn / Run、调度、runtime 与 sandbox",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/models",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/models",
+    "subtitle": "Agent 运行链路与调度 的 models 层",
+    "keywords": [
+      "Agent 运行链路与调度 的 models 层"
+    ],
+    "text": "backend/yuxi/modules/agents/models Agent 运行链路与调度 的 models 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fmodels"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/presets",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/presets",
+    "subtitle": "Agent 运行链路与调度 的 presets 层",
+    "keywords": [
+      "Agent 运行链路与调度 的 presets 层"
+    ],
+    "text": "backend/yuxi/modules/agents/presets Agent 运行链路与调度 的 presets 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fpresets"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/repositories",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/repositories",
+    "subtitle": "Agent 运行链路与调度 的 repositories 层",
+    "keywords": [
+      "Agent 运行链路与调度 的 repositories 层"
+    ],
+    "text": "backend/yuxi/modules/agents/repositories Agent 运行链路与调度 的 repositories 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Frepositories"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/runtime",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/runtime",
+    "subtitle": "Agent 运行链路与调度 的 runtime 层",
+    "keywords": [
+      "Agent 运行链路与调度 的 runtime 层"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime Agent 运行链路与调度 的 runtime 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/services",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/services",
+    "subtitle": "Agent 运行链路与调度 的 services 层",
+    "keywords": [
+      "Agent 运行链路与调度 的 services 层"
+    ],
+    "text": "backend/yuxi/modules/agents/services Agent 运行链路与调度 的 services 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fservices"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/background_jobs",
+    "type": "tree",
+    "title": "backend/yuxi/modules/background_jobs",
+    "subtitle": "后台作业登记、dispatch 与 registry",
+    "keywords": [
+      "后台作业登记、dispatch 与 registry"
+    ],
+    "text": "backend/yuxi/modules/background_jobs 后台作业登记、dispatch 与 registry",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fbackground_jobs"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/documents",
+    "type": "tree",
+    "title": "backend/yuxi/modules/documents",
+    "subtitle": "解析配置与资源发布",
+    "keywords": [
+      "解析配置与资源发布"
+    ],
+    "text": "backend/yuxi/modules/documents 解析配置与资源发布",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fdocuments"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions",
+    "subtitle": "工具、MCP、Skills、插件与 web 能力",
+    "keywords": [
+      "工具、MCP、Skills、插件与 web 能力"
+    ],
+    "text": "backend/yuxi/modules/extensions 工具、MCP、Skills、插件与 web 能力",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/mcp",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/mcp",
+    "subtitle": "工具 · MCP · Skills · 插件体系 的 mcp 层",
+    "keywords": [
+      "工具 ",
+      " MCP ",
+      " Skills ",
+      " 插件体系 的 mcp 层"
+    ],
+    "text": "backend/yuxi/modules/extensions/mcp 工具 · MCP · Skills · 插件体系 的 mcp 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fmcp"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/plugins",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/plugins",
+    "subtitle": "工具 · MCP · Skills · 插件体系 的 plugins 层",
+    "keywords": [
+      "工具 ",
+      " MCP ",
+      " Skills ",
+      " 插件体系 的 plugins 层"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins 工具 · MCP · Skills · 插件体系 的 plugins 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/skills",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/skills",
+    "subtitle": "工具 · MCP · Skills · 插件体系 的 skills 层",
+    "keywords": [
+      "工具 ",
+      " MCP ",
+      " Skills ",
+      " 插件体系 的 skills 层"
+    ],
+    "text": "backend/yuxi/modules/extensions/skills 工具 · MCP · Skills · 插件体系 的 skills 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fskills"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/tools",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/tools",
+    "subtitle": "工具 · MCP · Skills · 插件体系 的 tools 层",
+    "keywords": [
+      "工具 ",
+      " MCP ",
+      " Skills ",
+      " 插件体系 的 tools 层"
+    ],
+    "text": "backend/yuxi/modules/extensions/tools 工具 · MCP · Skills · 插件体系 的 tools 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Ftools"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/web",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/web",
+    "subtitle": "工具 · MCP · Skills · 插件体系 的 web 层",
+    "keywords": [
+      "工具 ",
+      " MCP ",
+      " Skills ",
+      " 插件体系 的 web 层"
+    ],
+    "text": "backend/yuxi/modules/extensions/web 工具 · MCP · Skills · 插件体系 的 web 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fweb"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/identity",
+    "type": "tree",
+    "title": "backend/yuxi/modules/identity",
+    "subtitle": "用户、部门、权限、凭据与 OIDC",
+    "keywords": [
+      "用户、部门、权限、凭据与 OIDC"
+    ],
+    "text": "backend/yuxi/modules/identity 用户、部门、权限、凭据与 OIDC",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/identity/permissions",
+    "type": "tree",
+    "title": "backend/yuxi/modules/identity/permissions",
+    "subtitle": "身份、权限与企业认证 的 permissions 层",
+    "keywords": [
+      "身份、权限与企业认证 的 permissions 层"
+    ],
+    "text": "backend/yuxi/modules/identity/permissions 身份、权限与企业认证 的 permissions 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fpermissions"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/identity/repositories",
+    "type": "tree",
+    "title": "backend/yuxi/modules/identity/repositories",
+    "subtitle": "身份、权限与企业认证 的 repositories 层",
+    "keywords": [
+      "身份、权限与企业认证 的 repositories 层"
+    ],
+    "text": "backend/yuxi/modules/identity/repositories 身份、权限与企业认证 的 repositories 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Frepositories"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/identity/services",
+    "type": "tree",
+    "title": "backend/yuxi/modules/identity/services",
+    "subtitle": "身份、权限与企业认证 的 services 层",
+    "keywords": [
+      "身份、权限与企业认证 的 services 层"
+    ],
+    "text": "backend/yuxi/modules/identity/services 身份、权限与企业认证 的 services 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fidentity%2Fservices"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge",
+    "subtitle": "知识库、检索、图谱、评估与知识 MCP",
+    "keywords": [
+      "知识库、检索、图谱、评估与知识 MCP"
+    ],
+    "text": "backend/yuxi/modules/knowledge 知识库、检索、图谱、评估与知识 MCP",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/chunking",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/chunking",
+    "subtitle": "知识库 RAG 与知识图谱 的 chunking 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 chunking 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/chunking 知识库 RAG 与知识图谱 的 chunking 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fchunking"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/evaluation",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/evaluation",
+    "subtitle": "知识库 RAG 与知识图谱 的 evaluation 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 evaluation 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/evaluation 知识库 RAG 与知识图谱 的 evaluation 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fevaluation"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/graphs",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/graphs",
+    "subtitle": "知识库 RAG 与知识图谱 的 graphs 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 graphs 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/graphs 知识库 RAG 与知识图谱 的 graphs 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fgraphs"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/implementations",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/implementations",
+    "subtitle": "知识库 RAG 与知识图谱 的 implementations 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 implementations 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/implementations 知识库 RAG 与知识图谱 的 implementations 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fimplementations"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/mcp",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/mcp",
+    "subtitle": "知识库 RAG 与知识图谱 的 mcp 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 mcp 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/mcp 知识库 RAG 与知识图谱 的 mcp 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fmcp"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/repositories",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/repositories",
+    "subtitle": "知识库 RAG 与知识图谱 的 repositories 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 repositories 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/repositories 知识库 RAG 与知识图谱 的 repositories 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Frepositories"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/services",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/services",
+    "subtitle": "知识库 RAG 与知识图谱 的 services 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 services 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/services 知识库 RAG 与知识图谱 的 services 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fservices"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/storage",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/storage",
+    "subtitle": "知识库 RAG 与知识图谱 的 storage 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 storage 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/storage 知识库 RAG 与知识图谱 的 storage 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Fstorage"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/knowledge/utils",
+    "type": "tree",
+    "title": "backend/yuxi/modules/knowledge/utils",
+    "subtitle": "知识库 RAG 与知识图谱 的 utils 层",
+    "keywords": [
+      "知识库 RAG 与知识图谱 的 utils 层"
+    ],
+    "text": "backend/yuxi/modules/knowledge/utils 知识库 RAG 与知识图谱 的 utils 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fknowledge%2Futils"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/models",
+    "type": "tree",
+    "title": "backend/yuxi/modules/models",
+    "subtitle": "模型适配与供应商配置",
+    "keywords": [
+      "模型适配与供应商配置"
+    ],
+    "text": "backend/yuxi/modules/models 模型适配与供应商配置",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fmodels"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/models/providers",
+    "type": "tree",
+    "title": "backend/yuxi/modules/models/providers",
+    "subtitle": "models 的 providers 层",
+    "keywords": [
+      "models 的 providers 层"
+    ],
+    "text": "backend/yuxi/modules/models/providers models 的 providers 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fmodels%2Fproviders"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/system",
+    "type": "tree",
+    "title": "backend/yuxi/modules/system",
+    "subtitle": "系统配置、Dashboard 与共享资源治理",
+    "keywords": [
+      "系统配置、Dashboard 与共享资源治理"
+    ],
+    "text": "backend/yuxi/modules/system 系统配置、Dashboard 与共享资源治理",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fsystem"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/system/repositories",
+    "type": "tree",
+    "title": "backend/yuxi/modules/system/repositories",
+    "subtitle": "system 的 repositories 层",
+    "keywords": [
+      "system 的 repositories 层"
+    ],
+    "text": "backend/yuxi/modules/system/repositories system 的 repositories 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fsystem%2Frepositories"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/system/services",
+    "type": "tree",
+    "title": "backend/yuxi/modules/system/services",
+    "subtitle": "system 的 services 层",
+    "keywords": [
+      "system 的 services 层"
+    ],
+    "text": "backend/yuxi/modules/system/services system 的 services 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fsystem%2Fservices"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/system/static",
+    "type": "tree",
+    "title": "backend/yuxi/modules/system/static",
+    "subtitle": "system 的 static 层",
+    "keywords": [
+      "system 的 static 层"
+    ],
+    "text": "backend/yuxi/modules/system/static system 的 static 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fsystem%2Fstatic"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/workspace",
+    "type": "tree",
+    "title": "backend/yuxi/modules/workspace",
+    "subtitle": "Workdir、no-follow 文件操作与用量",
+    "keywords": [
+      "Workdir、no-follow 文件操作与用量"
+    ],
+    "text": "backend/yuxi/modules/workspace Workdir、no-follow 文件操作与用量",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/workspace/repositories",
+    "type": "tree",
+    "title": "backend/yuxi/modules/workspace/repositories",
+    "subtitle": "工作区与沙盒执行 的 repositories 层",
+    "keywords": [
+      "工作区与沙盒执行 的 repositories 层"
+    ],
+    "text": "backend/yuxi/modules/workspace/repositories 工作区与沙盒执行 的 repositories 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Frepositories"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/workspace/services",
+    "type": "tree",
+    "title": "backend/yuxi/modules/workspace/services",
+    "subtitle": "工作区与沙盒执行 的 services 层",
+    "keywords": [
+      "工作区与沙盒执行 的 services 层"
+    ],
+    "text": "backend/yuxi/modules/workspace/services 工作区与沙盒执行 的 services 层",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fworkspace%2Fservices"
+  },
+  {
+    "id": "tree:backend/yuxi/sandbox_runner",
+    "type": "tree",
+    "title": "backend/yuxi/sandbox_runner",
+    "subtitle": "唯一持有 Docker socket 的沙盒进程",
+    "keywords": [
+      "唯一持有 Docker socket 的沙盒进程"
+    ],
+    "text": "backend/yuxi/sandbox_runner 唯一持有 Docker socket 的沙盒进程",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fsandbox_runner"
+  },
+  {
+    "id": "tree:backend/yuxi/shared",
+    "type": "tree",
+    "title": "backend/yuxi/shared",
+    "subtitle": "不依赖业务域与 HTTP 的小型公共契约",
+    "keywords": [
+      "不依赖业务域与 HTTP 的小型公共契约"
+    ],
+    "text": "backend/yuxi/shared 不依赖业务域与 HTTP 的小型公共契约",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fshared"
+  },
+  {
+    "id": "tree:backend/yuxi/workers",
+    "type": "tree",
+    "title": "backend/yuxi/workers",
+    "subtitle": "ARQ worker：Run 与后台作业执行",
+    "keywords": [
+      "ARQ worker：Run 与后台作业执行"
+    ],
+    "text": "backend/yuxi/workers ARQ worker：Run 与后台作业执行",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fworkers"
+  },
+  {
+    "id": "tree:frontend/src",
+    "type": "tree",
+    "title": "frontend/src",
+    "subtitle": "Vue 3 应用：app / pages / modules / shared / apis",
+    "keywords": [
+      "Vue 3 应用：app ",
+      " pages ",
+      " modules ",
+      " shared ",
+      " apis"
+    ],
+    "text": "frontend/src Vue 3 应用：app / pages / modules / shared / apis",
+    "route": "/source-tree?path=frontend%2Fsrc"
+  },
+  {
+    "id": "tree:frontend/src/apis",
+    "type": "tree",
+    "title": "frontend/src/apis",
+    "subtitle": "集中 HTTP 边界与鉴权",
+    "keywords": [
+      "集中 HTTP 边界与鉴权"
+    ],
+    "text": "frontend/src/apis 集中 HTTP 边界与鉴权",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapis"
+  },
+  {
+    "id": "tree:frontend/src/app",
+    "type": "tree",
+    "title": "frontend/src/app",
+    "subtitle": "应用挂载、主题与根 RouterView",
+    "keywords": [
+      "应用挂载、主题与根 RouterView"
+    ],
+    "text": "frontend/src/app 应用挂载、主题与根 RouterView",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fapp"
+  },
+  {
+    "id": "tree:frontend/src/modules",
+    "type": "tree",
+    "title": "frontend/src/modules",
+    "subtitle": "按业务域组织的前端模块",
+    "keywords": [
+      "按业务域组织的前端模块"
+    ],
+    "text": "frontend/src/modules 按业务域组织的前端模块",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules"
+  },
+  {
+    "id": "tree:frontend/src/modules/extensions",
+    "type": "tree",
+    "title": "frontend/src/modules/extensions",
+    "subtitle": "Skills / MCP / 工具管理界面",
+    "keywords": [
+      "Skills ",
+      " MCP ",
+      " 工具管理界面"
+    ],
+    "text": "frontend/src/modules/extensions Skills / MCP / 工具管理界面",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fextensions"
+  },
+  {
+    "id": "tree:frontend/src/modules/knowledge",
+    "type": "tree",
+    "title": "frontend/src/modules/knowledge",
+    "subtitle": "知识库管理工作台",
+    "keywords": [
+      "知识库管理工作台"
+    ],
+    "text": "frontend/src/modules/knowledge 知识库管理工作台",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fknowledge"
+  },
+  {
+    "id": "tree:frontend/src/modules/session",
+    "type": "tree",
+    "title": "frontend/src/modules/session",
+    "subtitle": "会话编排、Input 排队、Thread SSE 与审批",
+    "keywords": [
+      "会话编排、Input 排队、Thread SSE 与审批"
+    ],
+    "text": "frontend/src/modules/session 会话编排、Input 排队、Thread SSE 与审批",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fsession"
+  },
+  {
+    "id": "tree:frontend/src/modules/workspace",
+    "type": "tree",
+    "title": "frontend/src/modules/workspace",
+    "subtitle": "工作区与文件预览",
+    "keywords": [
+      "工作区与文件预览"
+    ],
+    "text": "frontend/src/modules/workspace 工作区与文件预览",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fmodules%2Fworkspace"
+  },
+  {
+    "id": "tree:frontend/src/pages",
+    "type": "tree",
+    "title": "frontend/src/pages",
+    "subtitle": "路由适配与页面装配",
+    "keywords": [
+      "路由适配与页面装配"
+    ],
+    "text": "frontend/src/pages 路由适配与页面装配",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fpages"
+  },
+  {
+    "id": "tree:frontend/src/shared",
+    "type": "tree",
+    "title": "frontend/src/shared",
+    "subtitle": "通用界面、工具与主题状态",
+    "keywords": [
+      "通用界面、工具与主题状态"
+    ],
+    "text": "frontend/src/shared 通用界面、工具与主题状态",
+    "route": "/source-tree?path=frontend%2Fsrc%2Fshared"
+  },
+  {
+    "id": "tree:packages/agent-demo",
+    "type": "tree",
+    "title": "packages/agent-demo",
+    "subtitle": "Public API 对话演示客户端",
+    "keywords": [
+      "Public API 对话演示客户端"
+    ],
+    "text": "packages/agent-demo Public API 对话演示客户端",
+    "route": "/source-tree?path=packages%2Fagent-demo"
+  },
+  {
+    "id": "tree:packages/yuxi-cli",
+    "type": "tree",
+    "title": "packages/yuxi-cli",
+    "subtitle": "Public v1 CLI（Node ≥22，commander）",
+    "keywords": [
+      "Public v1 CLI（Node ≥22，commander）"
+    ],
+    "text": "packages/yuxi-cli Public v1 CLI（Node ≥22，commander）",
+    "route": "/source-tree?path=packages%2Fyuxi-cli"
+  },
+  {
+    "id": "tree:docs",
+    "type": "tree",
+    "title": "docs",
+    "subtitle": "618 篇设计与机制文档",
+    "keywords": [
+      "618 篇设计与机制文档"
+    ],
+    "text": "docs 618 篇设计与机制文档",
+    "route": "/source-tree?path=docs"
+  },
+  {
+    "id": "tree:docs/advanced",
+    "type": "tree",
+    "title": "docs/advanced",
+    "subtitle": "部署、解析、沙盒与 abridge 接入",
+    "keywords": [
+      "部署、解析、沙盒与 abridge 接入"
+    ],
+    "text": "docs/advanced 部署、解析、沙盒与 abridge 接入",
+    "route": "/source-tree?path=docs%2Fadvanced"
+  },
+  {
+    "id": "tree:docs/agents",
+    "type": "tree",
+    "title": "docs/agents",
+    "subtitle": "Agent 开发与协作指南",
+    "keywords": [
+      "Agent 开发与协作指南"
+    ],
+    "text": "docs/agents Agent 开发与协作指南",
+    "route": "/source-tree?path=docs%2Fagents"
+  },
+  {
+    "id": "tree:docs/develop-guides",
+    "type": "tree",
+    "title": "docs/develop-guides",
+    "subtitle": "开发决策、审计与发布记录",
+    "keywords": [
+      "开发决策、审计与发布记录"
+    ],
+    "text": "docs/develop-guides 开发决策、审计与发布记录",
+    "route": "/source-tree?path=docs%2Fdevelop-guides"
+  },
+  {
+    "id": "tree:docs/mechanisms",
+    "type": "tree",
+    "title": "docs/mechanisms",
+    "subtitle": "机制文档：运行时、队列、知识库、MCP、沙盒",
+    "keywords": [
+      "机制文档：运行时、队列、知识库、MCP、沙盒"
+    ],
+    "text": "docs/mechanisms 机制文档：运行时、队列、知识库、MCP、沙盒",
+    "route": "/source-tree?path=docs%2Fmechanisms"
+  },
+  {
+    "id": "tree:docker",
+    "type": "tree",
+    "title": "docker",
+    "subtitle": "镜像与运行环境定义",
+    "keywords": [
+      "镜像与运行环境定义"
+    ],
+    "text": "docker 镜像与运行环境定义",
+    "route": "/source-tree?path=docker"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/runtime/agent_backends",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/runtime/agent_backends",
+    "subtitle": "LangGraph 执行图实现与显式注册",
+    "keywords": [
+      "LangGraph 执行图实现与显式注册"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/agent_backends LangGraph 执行图实现与显式注册",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fagent_backends"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/agents/runtime/middlewares",
+    "type": "tree",
+    "title": "backend/yuxi/modules/agents/runtime/middlewares",
+    "subtitle": "13 个模型与工具策略中间件",
+    "keywords": [
+      "13 个模型与工具策略中间件"
+    ],
+    "text": "backend/yuxi/modules/agents/runtime/middlewares 13 个模型与工具策略中间件",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fagents%2Fruntime%2Fmiddlewares"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/plugins/abridge",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/plugins/abridge",
+    "subtitle": "aBridge 设备与委托接入",
+    "keywords": [
+      "aBridge 设备与委托接入"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/abridge aBridge 设备与委托接入",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fabridge"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/plugins/schedules",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/plugins/schedules",
+    "subtitle": "定时任务插件",
+    "keywords": [
+      "定时任务插件"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/schedules 定时任务插件",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fschedules"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/plugins/knowledge",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/plugins/knowledge",
+    "subtitle": "知识库专属 MCP 声明",
+    "keywords": [
+      "知识库专属 MCP 声明"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/knowledge 知识库专属 MCP 声明",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fknowledge"
+  },
+  {
+    "id": "tree:backend/yuxi/api/routers/public_v1/agents",
+    "type": "tree",
+    "title": "backend/yuxi/api/routers/public_v1/agents",
+    "subtitle": "JWT / API Key → ActorScope",
+    "keywords": [
+      "JWT ",
+      " API Key → ActorScope"
+    ],
+    "text": "backend/yuxi/api/routers/public_v1/agents JWT / API Key → ActorScope",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fapi%2Frouters%2Fpublic_v1%2Fagents"
+  },
+  {
+    "id": "tree:backend/yuxi/modules/extensions/plugins/schedules",
+    "type": "tree",
+    "title": "backend/yuxi/modules/extensions/plugins/schedules",
+    "subtitle": "Agent 侧定时任务工具",
+    "keywords": [
+      "Agent 侧定时任务工具"
+    ],
+    "text": "backend/yuxi/modules/extensions/plugins/schedules Agent 侧定时任务工具",
+    "route": "/source-tree?path=backend%2Fyuxi%2Fmodules%2Fextensions%2Fplugins%2Fschedules"
+  }
+]

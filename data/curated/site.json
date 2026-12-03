@@ -1,0 +1,76 @@
+{
+  "name": "Yuxi",
+  "cnName": "语析",
+  "positioning": "可私有部署的企业智能体基座",
+  "tagline": "把内部资料、常用工具与工作方法配置成专用智能体，在权限边界内检索、执行与交付文件。",
+  "summary": "Yuxi 面向 RAG、知识图谱与多智能体工作流。用户通过 Vue 前端管理智能体、知识库、模型、工具、Skills、插件、MCP 与协作会话；前端经 /api 调用 FastAPI，后端协调 PostgreSQL、Redis、MinIO、Milvus、Neo4j、LangGraph 与沙盒执行。",
+  "repo": {
+    "url": "https://github.com/xerrors/Yuxi",
+    "commit": "b5c46a20a",
+    "commitUrl": "https://github.com/xerrors/Yuxi/tree/b5c46a20a",
+    "blobBase": "https://github.com/xerrors/Yuxi/blob/b5c46a20a/",
+    "version": "0.8.1.beta2",
+    "license": "MIT",
+    "analyzedAt": "2026-12-03"
+  },
+  "highlights": [
+    {
+      "title": "Agent 生命周期",
+      "text": "Input、Turn、Run 分层持久化；ARQ worker 以 lease 独占执行，steer 在安全边界接续当前 Turn。",
+      "route": "/modules/agent-runtime"
+    },
+    {
+      "title": "企业知识与图谱",
+      "text": "Milvus 混合检索、Neo4j 图谱、RAG 评估与知识库 MCP，引用可回到原文核对。",
+      "route": "/modules/knowledge"
+    },
+    {
+      "title": "可扩展工具面",
+      "text": "工具目录、MCP OAuth、共享/个人 Skills 与显式注册的部署插件，按权限动态开放。",
+      "route": "/modules/extensions"
+    },
+    {
+      "title": "隔离执行面",
+      "text": "Cube 持久 VM 与 sandbox-runner 临时容器两条路径，统一 Workdir 与 no-follow 文件边界。",
+      "route": "/modules/workspace"
+    }
+  ],
+  "metrics": [
+    { "key": "domains", "label": "业务域", "unit": "个", "detail": "backend/yuxi/modules" },
+    { "key": "pyFiles", "label": "Python 文件", "unit": "个", "detail": "backend/yuxi（不含测试）" },
+    { "key": "pyLines", "label": "后端代码", "unit": "行", "detail": "backend/yuxi/*.py" },
+    { "key": "vueFiles", "label": "Vue 组件", "unit": "个", "detail": "frontend/src" },
+    { "key": "mdDocs", "label": "文档", "unit": "篇", "detail": "docs/*.md" },
+    { "key": "composeServices", "label": "Compose 服务", "unit": "个", "detail": "docker-compose.yml" },
+    { "key": "screenshots", "label": "README 实景截图", "unit": "张", "detail": "6 组能力展示" },
+    { "key": "beta", "label": "分析版本", "unit": "", "detail": "v0.8.1.beta2 @ b5c46a20a" }
+  ],
+  "stack": [
+    { "name": "Vue 3", "role": "工作台前端", "group": "表现层" },
+    { "name": "FastAPI", "role": "HTTP / SSE 接入", "group": "接入层" },
+    { "name": "LangGraph", "role": "Agent 执行图", "group": "运行时" },
+    { "name": "ARQ", "role": "异步 Run / 作业执行", "group": "运行时" },
+    { "name": "PostgreSQL", "role": "业务事实与 checkpoint", "group": "数据" },
+    { "name": "Redis", "role": "投递、事件与缓存", "group": "数据" },
+    { "name": "Milvus + etcd", "role": "向量检索", "group": "数据" },
+    { "name": "Neo4j", "role": "知识图谱", "group": "数据" },
+    { "name": "MinIO", "role": "对象存储", "group": "数据" },
+    { "name": "MCP", "role": "工具与知识连接", "group": "扩展" },
+    { "name": "Cubesandbox", "role": "隔离执行", "group": "执行" },
+    { "name": "Vite", "role": "前端构建", "group": "表现层" }
+  ],
+  "layersHint": [
+    { "id": "frontend", "index": "01", "label": "表现层", "text": "Vue 3 工作台、CLI 与演示客户端" },
+    { "id": "api", "index": "02", "label": "接入层", "text": "FastAPI 路由、SSE、身份上下文与知识 MCP" },
+    { "id": "modules", "index": "03", "label": "业务域", "text": "9 个业务域按用例组织，路由保持薄" },
+    { "id": "infrastructure", "index": "04", "label": "基础设施", "text": "PostgreSQL、Redis、MinIO、Milvus、Neo4j、OIDC" },
+    { "id": "execution", "index": "05", "label": "执行侧", "text": "ARQ worker、sandbox-runner 与 Cube VM" }
+  ],
+  "principles": [
+    "Docker Compose 是开发环境的事实来源",
+    "HTTP 路由保持薄；用例在 services，查询在 repositories",
+    "PostgreSQL 保存业务事实；Redis 不作为最终状态来源",
+    "pending Run 是持久投递意图；running 必须由唯一 lease 拥有",
+    "Turn 结果以 result_run_id 指向的顶层 Run 为权威"
+  ]
+}

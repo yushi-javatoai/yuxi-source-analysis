@@ -1,0 +1,1881 @@
+{
+  "roots": [
+    {
+      "name": "backend",
+      "path": "backend",
+      "type": "dir",
+      "children": [
+        {
+          "name": "test",
+          "path": "backend/test",
+          "type": "dir",
+          "count": 10
+        },
+        {
+          "name": "yuxi",
+          "path": "backend/yuxi",
+          "type": "dir",
+          "count": 8
+        },
+        {
+          "name": "AGENTS.md",
+          "path": "backend/AGENTS.md",
+          "type": "file"
+        },
+        {
+          "name": "pyproject.toml",
+          "path": "backend/pyproject.toml",
+          "type": "file"
+        },
+        {
+          "name": "README.md",
+          "path": "backend/README.md",
+          "type": "file"
+        }
+      ],
+      "count": 8
+    },
+    {
+      "name": "yuxi",
+      "path": "backend/yuxi",
+      "type": "dir",
+      "children": [
+        {
+          "name": "api",
+          "path": "backend/yuxi/api",
+          "type": "dir",
+          "note": "HTTP 适配层：路由、SSE、上传与身份依赖",
+          "children": [
+            {
+              "name": "dependencies",
+              "path": "backend/yuxi/api/dependencies",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "auth.py",
+                  "path": "backend/yuxi/api/dependencies/auth.py",
+                  "type": "file",
+                  "note": "请求身份依赖"
+                }
+              ],
+              "count": 2
+            },
+            {
+              "name": "middleware",
+              "path": "backend/yuxi/api/middleware",
+              "type": "dir",
+              "children": [],
+              "count": 1
+            },
+            {
+              "name": "responses",
+              "path": "backend/yuxi/api/responses",
+              "type": "dir",
+              "children": [],
+              "count": 2
+            },
+            {
+              "name": "routers",
+              "path": "backend/yuxi/api/routers",
+              "type": "dir",
+              "note": "按业务域注册的 HTTP 路由",
+              "children": [
+                {
+                  "name": "agents",
+                  "path": "backend/yuxi/api/routers/agents",
+                  "type": "dir",
+                  "count": 8
+                },
+                {
+                  "name": "extensions",
+                  "path": "backend/yuxi/api/routers/extensions",
+                  "type": "dir",
+                  "count": 6
+                },
+                {
+                  "name": "identity",
+                  "path": "backend/yuxi/api/routers/identity",
+                  "type": "dir",
+                  "count": 6
+                },
+                {
+                  "name": "knowledge",
+                  "path": "backend/yuxi/api/routers/knowledge",
+                  "type": "dir",
+                  "count": 4
+                },
+                {
+                  "name": "public_v1",
+                  "path": "backend/yuxi/api/routers/public_v1",
+                  "type": "dir",
+                  "note": "Public API 与 ActorScope 身份适配",
+                  "count": 3,
+                  "children": [
+                    {
+                      "name": "agents",
+                      "path": "backend/yuxi/api/routers/public_v1/agents",
+                      "type": "dir",
+                      "note": "JWT / API Key → ActorScope"
+                    }
+                  ]
+                },
+                {
+                  "name": "workspace",
+                  "path": "backend/yuxi/api/routers/workspace",
+                  "type": "dir",
+                  "count": 3
+                }
+              ],
+              "count": 11
+            },
+            {
+              "name": "main.py",
+              "path": "backend/yuxi/api/main.py",
+              "type": "file"
+            }
+          ],
+          "count": 9
+        },
+        {
+          "name": "bootstrap",
+          "path": "backend/yuxi/bootstrap",
+          "type": "dir",
+          "note": "启动装配：API、worker、app-init 与能力开关",
+          "children": [],
+          "count": 6
+        },
+        {
+          "name": "infrastructure",
+          "path": "backend/yuxi/infrastructure",
+          "type": "dir",
+          "note": "技术连接：数据库、缓存、对象、图谱与解析引擎",
+          "children": [
+            {
+              "name": "document_parsing",
+              "path": "backend/yuxi/infrastructure/document_parsing",
+              "type": "dir",
+              "note": "文档解析引擎与 Markdown 产物",
+              "children": [
+                {
+                  "name": "engines",
+                  "path": "backend/yuxi/infrastructure/document_parsing/engines",
+                  "type": "dir",
+                  "count": 5,
+                  "children": [
+                    {
+                      "name": "mineru.py",
+                      "path": "backend/yuxi/infrastructure/document_parsing/engines/mineru.py",
+                      "type": "file",
+                      "note": "MinerU 解析引擎"
+                    }
+                  ]
+                },
+                {
+                  "name": "parser.py",
+                  "path": "backend/yuxi/infrastructure/document_parsing/parser.py",
+                  "type": "file",
+                  "note": "格式解析与 Markdown 产物"
+                }
+              ],
+              "count": 5
+            },
+            {
+              "name": "minio",
+              "path": "backend/yuxi/infrastructure/minio",
+              "type": "dir",
+              "children": [],
+              "count": 3
+            },
+            {
+              "name": "neo4j",
+              "path": "backend/yuxi/infrastructure/neo4j",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "manager.py",
+                  "path": "backend/yuxi/infrastructure/neo4j/manager.py",
+                  "type": "file",
+                  "note": "Neo4j 客户端"
+                },
+                {
+                  "name": "manager.py",
+                  "path": "backend/yuxi/infrastructure/neo4j/manager.py",
+                  "type": "file",
+                  "note": "Neo4j 客户端"
+                }
+              ],
+              "count": 1
+            },
+            {
+              "name": "observability",
+              "path": "backend/yuxi/infrastructure/observability",
+              "type": "dir",
+              "children": [],
+              "count": 2
+            },
+            {
+              "name": "oidc",
+              "path": "backend/yuxi/infrastructure/oidc",
+              "type": "dir",
+              "children": [],
+              "count": 1
+            },
+            {
+              "name": "postgres",
+              "path": "backend/yuxi/infrastructure/postgres",
+              "type": "dir",
+              "note": "业务 session 与 LangGraph checkpoint pool",
+              "children": [
+                {
+                  "name": "models.py",
+                  "path": "backend/yuxi/infrastructure/postgres/models.py",
+                  "type": "file",
+                  "note": "business 与 knowledge 两套 metadata"
+                },
+                {
+                  "name": "schema.py",
+                  "path": "backend/yuxi/infrastructure/postgres/schema.py",
+                  "type": "file",
+                  "note": "只读 Schema 版本检查"
+                }
+              ],
+              "count": 6
+            },
+            {
+              "name": "redis",
+              "path": "backend/yuxi/infrastructure/redis",
+              "type": "dir",
+              "children": [],
+              "count": 2
+            }
+          ],
+          "count": 13
+        },
+        {
+          "name": "migrations",
+          "path": "backend/yuxi/migrations",
+          "type": "dir",
+          "note": "DDL 与空库 Schema 基线",
+          "children": [
+            {
+              "name": "main.py",
+              "path": "backend/yuxi/migrations/main.py",
+              "type": "file"
+            },
+            {
+              "name": "schema.py",
+              "path": "backend/yuxi/migrations/schema.py",
+              "type": "file",
+              "note": "DDL 与空库基线"
+            }
+          ],
+          "count": 8
+        },
+        {
+          "name": "modules",
+          "path": "backend/yuxi/modules",
+          "type": "dir",
+          "note": "9 个业务域，用例在 services、查询在 repositories",
+          "children": [
+            {
+              "name": "agents",
+              "path": "backend/yuxi/modules/agents",
+              "type": "dir",
+              "note": "Input / Turn / Run、调度、runtime 与 sandbox",
+              "children": [
+                {
+                  "name": "models",
+                  "path": "backend/yuxi/modules/agents/models",
+                  "type": "dir",
+                  "note": "Agent 运行链路与调度 的 models 层",
+                  "count": 11,
+                  "children": [
+                    {
+                      "name": "runs.py",
+                      "path": "backend/yuxi/modules/agents/models/runs.py",
+                      "type": "file",
+                      "note": "Run、attempt 与 lease_expires_at"
+                    },
+                    {
+                      "name": "scheduled_tasks.py",
+                      "path": "backend/yuxi/modules/agents/models/scheduled_tasks.py",
+                      "type": "file",
+                      "note": "定时任务持久化模型"
+                    }
+                  ]
+                },
+                {
+                  "name": "presets",
+                  "path": "backend/yuxi/modules/agents/presets",
+                  "type": "dir",
+                  "note": "Agent 运行链路与调度 的 presets 层",
+                  "count": 3
+                },
+                {
+                  "name": "repositories",
+                  "path": "backend/yuxi/modules/agents/repositories",
+                  "type": "dir",
+                  "note": "Agent 运行链路与调度 的 repositories 层",
+                  "count": 20,
+                  "children": [
+                    {
+                      "name": "scheduled_tasks.py",
+                      "path": "backend/yuxi/modules/agents/repositories/scheduled_tasks.py",
+                      "type": "file",
+                      "note": "调度查询"
+                    }
+                  ]
+                },
+                {
+                  "name": "runtime",
+                  "path": "backend/yuxi/modules/agents/runtime",
+                  "type": "dir",
+                  "note": "Agent 运行链路与调度 的 runtime 层",
+                  "count": 9,
+                  "children": [
+                    {
+                      "name": "agent_backends",
+                      "path": "backend/yuxi/modules/agents/runtime/agent_backends",
+                      "type": "dir",
+                      "note": "LangGraph 执行图实现与显式注册"
+                    },
+                    {
+                      "name": "middlewares",
+                      "path": "backend/yuxi/modules/agents/runtime/middlewares",
+                      "type": "dir",
+                      "note": "13 个模型与工具策略中间件"
+                    },
+                    {
+                      "name": "tool_approval.py",
+                      "path": "backend/yuxi/modules/agents/runtime/tool_approval.py",
+                      "type": "file",
+                      "note": "HumanInTheLoopMiddleware 审批"
+                    },
+                    {
+                      "name": "context.py",
+                      "path": "backend/yuxi/modules/agents/runtime/context.py",
+                      "type": "file",
+                      "note": "Run 级 Context 装配"
+                    }
+                  ]
+                },
+                {
+                  "name": "services",
+                  "path": "backend/yuxi/modules/agents/services",
+                  "type": "dir",
+                  "note": "Agent 运行链路与调度 的 services 层",
+                  "count": 45,
+                  "children": [
+                    {
+                      "name": "inputs.py",
+                      "path": "backend/yuxi/modules/agents/services/inputs.py",
+                      "type": "file",
+                      "note": "Input 接收、幂等回执与附件绑定"
+                    },
+                    {
+                      "name": "scheduler.py",
+                      "path": "backend/yuxi/modules/agents/services/scheduler.py",
+                      "type": "file",
+                      "note": "优先队列领取，原子创建 Turn / Run / Message"
+                    },
+                    {
+                      "name": "runner.py",
+                      "path": "backend/yuxi/modules/agents/services/runner.py",
+                      "type": "file",
+                      "note": "worker 执行编排、lease 与心跳"
+                    },
+                    {
+                      "name": "leases.py",
+                      "path": "backend/yuxi/modules/agents/services/leases.py",
+                      "type": "file",
+                      "note": "运行租约所有权与续租"
+                    },
+                    {
+                      "name": "run_lifecycle.py",
+                      "path": "backend/yuxi/modules/agents/services/run_lifecycle.py",
+                      "type": "file",
+                      "note": "终态锁序、steer 裁决与投影"
+                    },
+                    {
+                      "name": "scheduled_tasks.py",
+                      "path": "backend/yuxi/modules/agents/services/scheduled_tasks.py",
+                      "type": "file",
+                      "note": "调度用例与 Input 提交"
+                    }
+                  ]
+                },
+                {
+                  "name": "permissions.py",
+                  "path": "backend/yuxi/modules/agents/permissions.py",
+                  "type": "file",
+                  "note": "可见、管理与运行权限"
+                }
+              ],
+              "count": 12
+            },
+            {
+              "name": "background_jobs",
+              "path": "backend/yuxi/modules/background_jobs",
+              "type": "dir",
+              "note": "后台作业登记、dispatch 与 registry",
+              "children": [
+                {
+                  "name": "service.py",
+                  "path": "backend/yuxi/modules/background_jobs/service.py",
+                  "type": "file",
+                  "note": "作业登记与业务编排"
+                },
+                {
+                  "name": "dispatch.py",
+                  "path": "backend/yuxi/modules/background_jobs/dispatch.py",
+                  "type": "file",
+                  "note": "提交后投递入口"
+                },
+                {
+                  "name": "registry.py",
+                  "path": "backend/yuxi/modules/background_jobs/registry.py",
+                  "type": "file",
+                  "note": "领域 Handler 惰性加载"
+                }
+              ],
+              "count": 5
+            },
+            {
+              "name": "documents",
+              "path": "backend/yuxi/modules/documents",
+              "type": "dir",
+              "note": "解析配置与资源发布",
+              "children": [],
+              "count": 3
+            },
+            {
+              "name": "extensions",
+              "path": "backend/yuxi/modules/extensions",
+              "type": "dir",
+              "note": "工具、MCP、Skills、插件与 web 能力",
+              "children": [
+                {
+                  "name": "mcp",
+                  "path": "backend/yuxi/modules/extensions/mcp",
+                  "type": "dir",
+                  "note": "工具 · MCP · Skills · 插件体系 的 mcp 层",
+                  "count": 11,
+                  "children": [
+                    {
+                      "name": "service.py",
+                      "path": "backend/yuxi/modules/extensions/mcp/service.py",
+                      "type": "file",
+                      "note": "MCP 连接、可用性与工具目录"
+                    },
+                    {
+                      "name": "oauth_service.py",
+                      "path": "backend/yuxi/modules/extensions/mcp/oauth_service.py",
+                      "type": "file",
+                      "note": "OAuth 事务、行锁与世代"
+                    }
+                  ]
+                },
+                {
+                  "name": "plugins",
+                  "path": "backend/yuxi/modules/extensions/plugins",
+                  "type": "dir",
+                  "note": "工具 · MCP · Skills · 插件体系 的 plugins 层",
+                  "count": 5,
+                  "children": [
+                    {
+                      "name": "registry.py",
+                      "path": "backend/yuxi/modules/extensions/plugins/registry.py",
+                      "type": "file",
+                      "note": "部署插件显式元组与顺序"
+                    },
+                    {
+                      "name": "abridge",
+                      "path": "backend/yuxi/modules/extensions/plugins/abridge",
+                      "type": "dir",
+                      "note": "aBridge 设备与委托接入"
+                    },
+                    {
+                      "name": "schedules",
+                      "path": "backend/yuxi/modules/extensions/plugins/schedules",
+                      "type": "dir",
+                      "note": "定时任务插件"
+                    },
+                    {
+                      "name": "knowledge",
+                      "path": "backend/yuxi/modules/extensions/plugins/knowledge",
+                      "type": "dir",
+                      "note": "知识库专属 MCP 声明"
+                    },
+                    {
+                      "name": "schedules",
+                      "path": "backend/yuxi/modules/extensions/plugins/schedules",
+                      "type": "dir",
+                      "note": "Agent 侧定时任务工具"
+                    }
+                  ]
+                },
+                {
+                  "name": "skills",
+                  "path": "backend/yuxi/modules/extensions/skills",
+                  "type": "dir",
+                  "note": "工具 · MCP · Skills · 插件体系 的 skills 层",
+                  "count": 17,
+                  "children": [
+                    {
+                      "name": "personal.py",
+                      "path": "backend/yuxi/modules/extensions/skills/personal.py",
+                      "type": "file",
+                      "note": "个人 Skill 文件访问"
+                    },
+                    {
+                      "name": "projection.py",
+                      "path": "backend/yuxi/modules/extensions/skills/projection.py",
+                      "type": "file",
+                      "note": "共享 Skill 到用户的投影"
+                    }
+                  ]
+                },
+                {
+                  "name": "tools",
+                  "path": "backend/yuxi/modules/extensions/tools",
+                  "type": "dir",
+                  "note": "工具 · MCP · Skills · 插件体系 的 tools 层",
+                  "count": 4,
+                  "children": [
+                    {
+                      "name": "catalog.py",
+                      "path": "backend/yuxi/modules/extensions/tools/catalog.py",
+                      "type": "file",
+                      "note": "工具目录与发现"
+                    },
+                    {
+                      "name": "runtime.py",
+                      "path": "backend/yuxi/modules/extensions/tools/runtime.py",
+                      "type": "file",
+                      "note": "运行期工具集合"
+                    }
+                  ]
+                },
+                {
+                  "name": "web",
+                  "path": "backend/yuxi/modules/extensions/web",
+                  "type": "dir",
+                  "note": "工具 · MCP · Skills · 插件体系 的 web 层",
+                  "count": 3
+                }
+              ],
+              "count": 6
+            },
+            {
+              "name": "identity",
+              "path": "backend/yuxi/modules/identity",
+              "type": "dir",
+              "note": "用户、部门、权限、凭据与 OIDC",
+              "children": [
+                {
+                  "name": "permissions",
+                  "path": "backend/yuxi/modules/identity/permissions",
+                  "type": "dir",
+                  "note": "身份、权限与企业认证 的 permissions 层",
+                  "count": 1,
+                  "children": [
+                    {
+                      "name": "resource_permission.py",
+                      "path": "backend/yuxi/modules/identity/permissions/resource_permission.py",
+                      "type": "file",
+                      "note": "资源权限筛选"
+                    }
+                  ]
+                },
+                {
+                  "name": "repositories",
+                  "path": "backend/yuxi/modules/identity/repositories",
+                  "type": "dir",
+                  "note": "身份、权限与企业认证 的 repositories 层",
+                  "count": 7
+                },
+                {
+                  "name": "services",
+                  "path": "backend/yuxi/modules/identity/services",
+                  "type": "dir",
+                  "note": "身份、权限与企业认证 的 services 层",
+                  "count": 13,
+                  "children": [
+                    {
+                      "name": "public_auth.py",
+                      "path": "backend/yuxi/modules/identity/services/public_auth.py",
+                      "type": "file",
+                      "note": "Key / App / end_user 身份解析"
+                    },
+                    {
+                      "name": "api_keys.py",
+                      "path": "backend/yuxi/modules/identity/services/api_keys.py",
+                      "type": "file",
+                      "note": "API Key 生命周期"
+                    }
+                  ]
+                },
+                {
+                  "name": "security.py",
+                  "path": "backend/yuxi/modules/identity/security.py",
+                  "type": "file",
+                  "note": "JWT 与凭据安全"
+                },
+                {
+                  "name": "oidc.py",
+                  "path": "backend/yuxi/modules/identity/oidc.py",
+                  "type": "file",
+                  "note": "OIDC 账号用例"
+                }
+              ],
+              "count": 8
+            },
+            {
+              "name": "knowledge",
+              "path": "backend/yuxi/modules/knowledge",
+              "type": "dir",
+              "note": "知识库、检索、图谱、评估与知识 MCP",
+              "children": [
+                {
+                  "name": "chunking",
+                  "path": "backend/yuxi/modules/knowledge/chunking",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 chunking 层",
+                  "count": 4,
+                  "children": [
+                    {
+                      "name": "dispatcher.py",
+                      "path": "backend/yuxi/modules/knowledge/chunking/dispatcher.py",
+                      "type": "file",
+                      "note": "分块调度与预设"
+                    }
+                  ]
+                },
+                {
+                  "name": "evaluation",
+                  "path": "backend/yuxi/modules/knowledge/evaluation",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 evaluation 层",
+                  "count": 4,
+                  "children": [
+                    {
+                      "name": "service.py",
+                      "path": "backend/yuxi/modules/knowledge/evaluation/service.py",
+                      "type": "file",
+                      "note": "RAG 评估"
+                    }
+                  ]
+                },
+                {
+                  "name": "graphs",
+                  "path": "backend/yuxi/modules/knowledge/graphs",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 graphs 层",
+                  "count": 4,
+                  "children": [
+                    {
+                      "name": "service.py",
+                      "path": "backend/yuxi/modules/knowledge/graphs/service.py",
+                      "type": "file",
+                      "note": "图谱状态与投影"
+                    }
+                  ]
+                },
+                {
+                  "name": "implementations",
+                  "path": "backend/yuxi/modules/knowledge/implementations",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 implementations 层",
+                  "count": 5
+                },
+                {
+                  "name": "mcp",
+                  "path": "backend/yuxi/modules/knowledge/mcp",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 mcp 层",
+                  "count": 4
+                },
+                {
+                  "name": "repositories",
+                  "path": "backend/yuxi/modules/knowledge/repositories",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 repositories 层",
+                  "count": 8
+                },
+                {
+                  "name": "services",
+                  "path": "backend/yuxi/modules/knowledge/services",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 services 层",
+                  "count": 16,
+                  "children": [
+                    {
+                      "name": "uploads.py",
+                      "path": "backend/yuxi/modules/knowledge/services/uploads.py",
+                      "type": "file",
+                      "note": "上传、URL、哈希与 MinIO 暂存"
+                    },
+                    {
+                      "name": "bases.py",
+                      "path": "backend/yuxi/modules/knowledge/services/bases.py",
+                      "type": "file",
+                      "note": "知识库元数据生命周期"
+                    },
+                    {
+                      "name": "retrieval.py",
+                      "path": "backend/yuxi/modules/knowledge/services/retrieval.py",
+                      "type": "file",
+                      "note": "混合检索与重排"
+                    },
+                    {
+                      "name": "graph_build.py",
+                      "path": "backend/yuxi/modules/knowledge/services/graph_build.py",
+                      "type": "file",
+                      "note": "图谱提交准入与 Job 登记"
+                    }
+                  ]
+                },
+                {
+                  "name": "storage",
+                  "path": "backend/yuxi/modules/knowledge/storage",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 storage 层",
+                  "count": 2,
+                  "children": [
+                    {
+                      "name": "milvus.py",
+                      "path": "backend/yuxi/modules/knowledge/storage/milvus.py",
+                      "type": "file",
+                      "note": "Milvus 存储适配"
+                    },
+                    {
+                      "name": "milvus.py",
+                      "path": "backend/yuxi/modules/knowledge/storage/milvus.py",
+                      "type": "file",
+                      "note": "Milvus 适配"
+                    }
+                  ]
+                },
+                {
+                  "name": "utils",
+                  "path": "backend/yuxi/modules/knowledge/utils",
+                  "type": "dir",
+                  "note": "知识库 RAG 与知识图谱 的 utils 层",
+                  "count": 5
+                },
+                {
+                  "name": "manager.py",
+                  "path": "backend/yuxi/modules/knowledge/manager.py",
+                  "type": "file",
+                  "note": "执行器配置与装配"
+                }
+              ],
+              "count": 21
+            },
+            {
+              "name": "models",
+              "path": "backend/yuxi/modules/models",
+              "type": "dir",
+              "note": "模型适配与供应商配置",
+              "children": [
+                {
+                  "name": "providers",
+                  "path": "backend/yuxi/modules/models/providers",
+                  "type": "dir",
+                  "note": "models 的 providers 层",
+                  "count": 5
+                }
+              ],
+              "count": 7
+            },
+            {
+              "name": "system",
+              "path": "backend/yuxi/modules/system",
+              "type": "dir",
+              "note": "系统配置、Dashboard 与共享资源治理",
+              "children": [
+                {
+                  "name": "repositories",
+                  "path": "backend/yuxi/modules/system/repositories",
+                  "type": "dir",
+                  "note": "system 的 repositories 层",
+                  "count": 2
+                },
+                {
+                  "name": "services",
+                  "path": "backend/yuxi/modules/system/services",
+                  "type": "dir",
+                  "note": "system 的 services 层",
+                  "count": 3
+                },
+                {
+                  "name": "static",
+                  "path": "backend/yuxi/modules/system/static",
+                  "type": "dir",
+                  "note": "system 的 static 层",
+                  "count": 1
+                }
+              ],
+              "count": 6
+            },
+            {
+              "name": "workspace",
+              "path": "backend/yuxi/modules/workspace",
+              "type": "dir",
+              "note": "Workdir、no-follow 文件操作与用量",
+              "children": [
+                {
+                  "name": "repositories",
+                  "path": "backend/yuxi/modules/workspace/repositories",
+                  "type": "dir",
+                  "note": "工作区与沙盒执行 的 repositories 层",
+                  "count": 3
+                },
+                {
+                  "name": "services",
+                  "path": "backend/yuxi/modules/workspace/services",
+                  "type": "dir",
+                  "note": "工作区与沙盒执行 的 services 层",
+                  "count": 6
+                },
+                {
+                  "name": "workdir.py",
+                  "path": "backend/yuxi/modules/workspace/workdir.py",
+                  "type": "file",
+                  "note": "Workdir 解析与生命周期"
+                },
+                {
+                  "name": "filesystem.py",
+                  "path": "backend/yuxi/modules/workspace/filesystem.py",
+                  "type": "file",
+                  "note": "no-follow 文件操作"
+                },
+                {
+                  "name": "runtime_paths.py",
+                  "path": "backend/yuxi/modules/workspace/runtime_paths.py",
+                  "type": "file",
+                  "note": "Viewer 与沙盒共享的虚拟路径映射"
+                }
+              ],
+              "count": 10
+            }
+          ],
+          "count": 9
+        },
+        {
+          "name": "sandbox_runner",
+          "path": "backend/yuxi/sandbox_runner",
+          "type": "dir",
+          "note": "唯一持有 Docker socket 的沙盒进程",
+          "children": [
+            {
+              "name": "main.py",
+              "path": "backend/yuxi/sandbox_runner/main.py",
+              "type": "file"
+            },
+            {
+              "name": "engine.py",
+              "path": "backend/yuxi/sandbox_runner/engine.py",
+              "type": "file",
+              "note": "容器执行引擎"
+            }
+          ],
+          "count": 4
+        },
+        {
+          "name": "shared",
+          "path": "backend/yuxi/shared",
+          "type": "dir",
+          "note": "不依赖业务域与 HTTP 的小型公共契约",
+          "children": [],
+          "count": 7
+        },
+        {
+          "name": "workers",
+          "path": "backend/yuxi/workers",
+          "type": "dir",
+          "note": "ARQ worker：Run 与后台作业执行",
+          "children": [
+            {
+              "name": "main.py",
+              "path": "backend/yuxi/workers/main.py",
+              "type": "file"
+            },
+            {
+              "name": "arq.py",
+              "path": "backend/yuxi/workers/arq.py",
+              "type": "file",
+              "note": "ARQ worker 设置"
+            },
+            {
+              "name": "background_jobs.py",
+              "path": "backend/yuxi/workers/background_jobs.py",
+              "type": "file",
+              "note": "作业领取、执行与失联维护"
+            }
+          ],
+          "count": 6
+        }
+      ],
+      "count": 8
+    },
+    {
+      "name": "src",
+      "path": "frontend/src",
+      "type": "dir",
+      "note": "Vue 3 应用：app / pages / modules / shared / apis",
+      "children": [
+        {
+          "name": "apis",
+          "path": "frontend/src/apis",
+          "type": "dir",
+          "note": "集中 HTTP 边界与鉴权",
+          "children": [
+            {
+              "name": "base.js",
+              "path": "frontend/src/apis/base.js",
+              "type": "file",
+              "note": "请求、鉴权与错误处理"
+            },
+            {
+              "name": "agent_api.js",
+              "path": "frontend/src/apis/agent_api.js",
+              "type": "file",
+              "note": "Public Session API 调用"
+            }
+          ],
+          "count": 27
+        },
+        {
+          "name": "app",
+          "path": "frontend/src/app",
+          "type": "dir",
+          "note": "应用挂载、主题与根 RouterView",
+          "children": [
+            {
+              "name": "layouts",
+              "path": "frontend/src/app/layouts",
+              "type": "dir",
+              "children": [],
+              "count": 4
+            },
+            {
+              "name": "router",
+              "path": "frontend/src/app/router",
+              "type": "dir",
+              "children": [],
+              "count": 1
+            },
+            {
+              "name": "main.js",
+              "path": "frontend/src/app/main.js",
+              "type": "file",
+              "note": "应用挂载"
+            }
+          ],
+          "count": 4
+        },
+        {
+          "name": "assets",
+          "path": "frontend/src/assets",
+          "type": "dir",
+          "children": [
+            {
+              "name": "css",
+              "path": "frontend/src/assets/css",
+              "type": "dir",
+              "children": [],
+              "count": 13
+            },
+            {
+              "name": "icons",
+              "path": "frontend/src/assets/icons",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "devices",
+                  "path": "frontend/src/assets/icons/devices",
+                  "type": "dir",
+                  "count": 5
+                },
+                {
+                  "name": "files",
+                  "path": "frontend/src/assets/icons/files",
+                  "type": "dir",
+                  "count": 25
+                }
+              ],
+              "count": 2
+            }
+          ],
+          "count": 4
+        },
+        {
+          "name": "modules",
+          "path": "frontend/src/modules",
+          "type": "dir",
+          "note": "按业务域组织的前端模块",
+          "children": [
+            {
+              "name": "agents",
+              "path": "frontend/src/modules/agents",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/agents/model",
+                  "type": "dir",
+                  "count": 7
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/agents/ui",
+                  "type": "dir",
+                  "count": 19
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "background-jobs",
+              "path": "frontend/src/modules/background-jobs",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/background-jobs/model",
+                  "type": "dir",
+                  "count": 1
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/background-jobs/ui",
+                  "type": "dir",
+                  "count": 1
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "dashboard",
+              "path": "frontend/src/modules/dashboard",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/dashboard/model",
+                  "type": "dir",
+                  "count": 2
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/dashboard/ui",
+                  "type": "dir",
+                  "count": 11
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "extensions",
+              "path": "frontend/src/modules/extensions",
+              "type": "dir",
+              "note": "Skills / MCP / 工具管理界面",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/extensions/model",
+                  "type": "dir",
+                  "count": 4
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/extensions/ui",
+                  "type": "dir",
+                  "count": 11
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "home",
+              "path": "frontend/src/modules/home",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/home/ui",
+                  "type": "dir",
+                  "count": 2
+                }
+              ],
+              "count": 2
+            },
+            {
+              "name": "identity",
+              "path": "frontend/src/modules/identity",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/identity/model",
+                  "type": "dir",
+                  "count": 4
+                }
+              ],
+              "count": 2
+            },
+            {
+              "name": "knowledge",
+              "path": "frontend/src/modules/knowledge",
+              "type": "dir",
+              "note": "知识库管理工作台",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/knowledge/model",
+                  "type": "dir",
+                  "count": 14
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/knowledge/ui",
+                  "type": "dir",
+                  "count": 25
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "projects",
+              "path": "frontend/src/modules/projects",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/projects/model",
+                  "type": "dir",
+                  "count": 3
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/projects/ui",
+                  "type": "dir",
+                  "count": 1
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "session",
+              "path": "frontend/src/modules/session",
+              "type": "dir",
+              "note": "会话编排、Input 排队、Thread SSE 与审批",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/session/model",
+                  "type": "dir",
+                  "count": 51,
+                  "children": [
+                    {
+                      "name": "sessionRuntime.js",
+                      "path": "frontend/src/modules/session/model/sessionRuntime.js",
+                      "type": "file",
+                      "note": "Thread 级运行时与 item 投影"
+                    },
+                    {
+                      "name": "useAgentRunStream.js",
+                      "path": "frontend/src/modules/session/model/useAgentRunStream.js",
+                      "type": "file",
+                      "note": "SSE / fetch 流订阅"
+                    }
+                  ]
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/session/ui",
+                  "type": "dir",
+                  "count": 32
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "settings",
+              "path": "frontend/src/modules/settings",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/settings/model",
+                  "type": "dir",
+                  "count": 11
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/settings/ui",
+                  "type": "dir",
+                  "count": 22
+                }
+              ],
+              "count": 3
+            },
+            {
+              "name": "workspace",
+              "path": "frontend/src/modules/workspace",
+              "type": "dir",
+              "note": "工作区与文件预览",
+              "children": [
+                {
+                  "name": "model",
+                  "path": "frontend/src/modules/workspace/model",
+                  "type": "dir",
+                  "count": 3,
+                  "children": [
+                    {
+                      "name": "filePreviewSession.js",
+                      "path": "frontend/src/modules/workspace/model/filePreviewSession.js",
+                      "type": "file",
+                      "note": "预览会话与对象 URL 回收"
+                    }
+                  ]
+                },
+                {
+                  "name": "ui",
+                  "path": "frontend/src/modules/workspace/ui",
+                  "type": "dir",
+                  "count": 12
+                }
+              ],
+              "count": 3
+            }
+          ],
+          "count": 11
+        },
+        {
+          "name": "pages",
+          "path": "frontend/src/pages",
+          "type": "dir",
+          "note": "路由适配与页面装配",
+          "children": [
+            {
+              "name": "agent",
+              "path": "frontend/src/pages/agent",
+              "type": "dir",
+              "children": [],
+              "count": 1
+            }
+          ],
+          "count": 15
+        },
+        {
+          "name": "shared",
+          "path": "frontend/src/shared",
+          "type": "dir",
+          "note": "通用界面、工具与主题状态",
+          "children": [
+            {
+              "name": "lib",
+              "path": "frontend/src/shared/lib",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "avatar",
+                  "path": "frontend/src/shared/lib/avatar",
+                  "type": "dir",
+                  "count": 2
+                }
+              ],
+              "count": 26
+            },
+            {
+              "name": "model",
+              "path": "frontend/src/shared/model",
+              "type": "dir",
+              "children": [
+                {
+                  "name": "theme.js",
+                  "path": "frontend/src/shared/model/theme.js",
+                  "type": "file",
+                  "note": "主题状态"
+                }
+              ],
+              "count": 1
+            },
+            {
+              "name": "ui",
+              "path": "frontend/src/shared/ui",
+              "type": "dir",
+              "children": [],
+              "count": 24
+            }
+          ],
+          "count": 3
+        }
+      ],
+      "count": 6
+    },
+    {
+      "name": "packages",
+      "path": "packages",
+      "type": "dir",
+      "children": [
+        {
+          "name": "agent-demo",
+          "path": "packages/agent-demo",
+          "type": "dir",
+          "note": "Public API 对话演示客户端",
+          "children": [
+            {
+              "name": "src",
+              "path": "packages/agent-demo/src",
+              "type": "dir",
+              "count": 9
+            },
+            {
+              "name": "test",
+              "path": "packages/agent-demo/test",
+              "type": "dir",
+              "count": 6
+            },
+            {
+              "name": "package.json",
+              "path": "packages/agent-demo/package.json",
+              "type": "file"
+            },
+            {
+              "name": "README.md",
+              "path": "packages/agent-demo/README.md",
+              "type": "file"
+            }
+          ],
+          "count": 11
+        },
+        {
+          "name": "yuxi-cli",
+          "path": "packages/yuxi-cli",
+          "type": "dir",
+          "note": "Public v1 CLI（Node ≥22，commander）",
+          "children": [
+            {
+              "name": "src",
+              "path": "packages/yuxi-cli/src",
+              "type": "dir",
+              "count": 6
+            },
+            {
+              "name": "test",
+              "path": "packages/yuxi-cli/test",
+              "type": "dir",
+              "count": 5
+            },
+            {
+              "name": "package.json",
+              "path": "packages/yuxi-cli/package.json",
+              "type": "file"
+            },
+            {
+              "name": "README.md",
+              "path": "packages/yuxi-cli/README.md",
+              "type": "file"
+            }
+          ],
+          "count": 6
+        }
+      ],
+      "count": 2
+    },
+    {
+      "name": "docs",
+      "path": "docs",
+      "type": "dir",
+      "note": "618 篇设计与机制文档",
+      "children": [
+        {
+          "name": "advanced",
+          "path": "docs/advanced",
+          "type": "dir",
+          "note": "部署、解析、沙盒与 abridge 接入",
+          "children": [
+            {
+              "name": "abridge.md",
+              "path": "docs/advanced/abridge.md",
+              "type": "file"
+            },
+            {
+              "name": "agent-concurrency-capacity.md",
+              "path": "docs/advanced/agent-concurrency-capacity.md",
+              "type": "file"
+            },
+            {
+              "name": "agent-feedback.md",
+              "path": "docs/advanced/agent-feedback.md",
+              "type": "file"
+            },
+            {
+              "name": "agents-public-api.md",
+              "path": "docs/advanced/agents-public-api.md",
+              "type": "file"
+            },
+            {
+              "name": "api-key-integration.md",
+              "path": "docs/advanced/api-key-integration.md",
+              "type": "file"
+            },
+            {
+              "name": "branding.md",
+              "path": "docs/advanced/branding.md",
+              "type": "file"
+            },
+            {
+              "name": "configuration.md",
+              "path": "docs/advanced/configuration.md",
+              "type": "file"
+            },
+            {
+              "name": "container-sandbox.md",
+              "path": "docs/advanced/container-sandbox.md",
+              "type": "file"
+            },
+            {
+              "name": "deployment.md",
+              "path": "docs/advanced/deployment.md",
+              "type": "file"
+            },
+            {
+              "name": "document-processing.md",
+              "path": "docs/advanced/document-processing.md",
+              "type": "file"
+            },
+            {
+              "name": "knowledge-base-api.md",
+              "path": "docs/advanced/knowledge-base-api.md",
+              "type": "file"
+            },
+            {
+              "name": "knowledge-base-graph.md",
+              "path": "docs/advanced/knowledge-base-graph.md",
+              "type": "file"
+            },
+            {
+              "name": "knowledge-mcp.md",
+              "path": "docs/advanced/knowledge-mcp.md",
+              "type": "file"
+            },
+            {
+              "name": "langfuse-integration.md",
+              "path": "docs/advanced/langfuse-integration.md",
+              "type": "file"
+            },
+            {
+              "name": "model-usage-tracking.md",
+              "path": "docs/advanced/model-usage-tracking.md",
+              "type": "file"
+            },
+            {
+              "name": "sandbox-operations.md",
+              "path": "docs/advanced/sandbox-operations.md",
+              "type": "file"
+            },
+            {
+              "name": "third-party-auth.md",
+              "path": "docs/advanced/third-party-auth.md",
+              "type": "file"
+            }
+          ],
+          "count": 17
+        },
+        {
+          "name": "agents",
+          "path": "docs/agents",
+          "type": "dir",
+          "note": "Agent 开发与协作指南",
+          "children": [
+            {
+              "name": "agent-backend-development.md",
+              "path": "docs/agents/agent-backend-development.md",
+              "type": "file"
+            },
+            {
+              "name": "agent-evaluation.md",
+              "path": "docs/agents/agent-evaluation.md",
+              "type": "file"
+            },
+            {
+              "name": "agents-config.md",
+              "path": "docs/agents/agents-config.md",
+              "type": "file"
+            },
+            {
+              "name": "mcp-integration.md",
+              "path": "docs/agents/mcp-integration.md",
+              "type": "file"
+            },
+            {
+              "name": "middleware.md",
+              "path": "docs/agents/middleware.md",
+              "type": "file"
+            },
+            {
+              "name": "plugin-development.md",
+              "path": "docs/agents/plugin-development.md",
+              "type": "file"
+            },
+            {
+              "name": "session-cooperation.md",
+              "path": "docs/agents/session-cooperation.md",
+              "type": "file"
+            },
+            {
+              "name": "skills-management.md",
+              "path": "docs/agents/skills-management.md",
+              "type": "file"
+            },
+            {
+              "name": "tools-system.md",
+              "path": "docs/agents/tools-system.md",
+              "type": "file"
+            }
+          ],
+          "count": 9
+        },
+        {
+          "name": "develop-guides",
+          "path": "docs/develop-guides",
+          "type": "dir",
+          "note": "开发决策、审计与发布记录",
+          "children": [
+            {
+              "name": "audits",
+              "path": "docs/develop-guides/audits",
+              "type": "dir",
+              "count": 19
+            },
+            {
+              "name": "decisions",
+              "path": "docs/develop-guides/decisions",
+              "type": "dir",
+              "count": 6
+            },
+            {
+              "name": "postmortems",
+              "path": "docs/develop-guides/postmortems",
+              "type": "dir",
+              "count": 6
+            },
+            {
+              "name": "releases",
+              "path": "docs/develop-guides/releases",
+              "type": "dir",
+              "count": 3
+            },
+            {
+              "name": "agents-api-alignment-plan.md",
+              "path": "docs/develop-guides/agents-api-alignment-plan.md",
+              "type": "file"
+            },
+            {
+              "name": "changelog.md",
+              "path": "docs/develop-guides/changelog.md",
+              "type": "file"
+            },
+            {
+              "name": "contributing.md",
+              "path": "docs/develop-guides/contributing.md",
+              "type": "file"
+            },
+            {
+              "name": "design.md",
+              "path": "docs/develop-guides/design.md",
+              "type": "file"
+            },
+            {
+              "name": "documentation-guidelines.md",
+              "path": "docs/develop-guides/documentation-guidelines.md",
+              "type": "file"
+            },
+            {
+              "name": "engineering-trust.md",
+              "path": "docs/develop-guides/engineering-trust.md",
+              "type": "file"
+            },
+            {
+              "name": "parallel-worktree-environments.md",
+              "path": "docs/develop-guides/parallel-worktree-environments.md",
+              "type": "file"
+            },
+            {
+              "name": "roadmap.md",
+              "path": "docs/develop-guides/roadmap.md",
+              "type": "file"
+            },
+            {
+              "name": "spec-loop.md",
+              "path": "docs/develop-guides/spec-loop.md",
+              "type": "file"
+            },
+            {
+              "name": "testing-guidelines.md",
+              "path": "docs/develop-guides/testing-guidelines.md",
+              "type": "file"
+            }
+          ],
+          "count": 14
+        },
+        {
+          "name": "intro",
+          "path": "docs/intro",
+          "type": "dir",
+          "children": [
+            {
+              "name": "agents-api-quickstart.md",
+              "path": "docs/intro/agents-api-quickstart.md",
+              "type": "file"
+            },
+            {
+              "name": "cli.md",
+              "path": "docs/intro/cli.md",
+              "type": "file"
+            },
+            {
+              "name": "evaluation.md",
+              "path": "docs/intro/evaluation.md",
+              "type": "file"
+            },
+            {
+              "name": "index.md",
+              "path": "docs/intro/index.md",
+              "type": "file"
+            },
+            {
+              "name": "knowledge-base.md",
+              "path": "docs/intro/knowledge-base.md",
+              "type": "file"
+            },
+            {
+              "name": "model-config.md",
+              "path": "docs/intro/model-config.md",
+              "type": "file"
+            },
+            {
+              "name": "project-overview.md",
+              "path": "docs/intro/project-overview.md",
+              "type": "file"
+            },
+            {
+              "name": "quick-start.md",
+              "path": "docs/intro/quick-start.md",
+              "type": "file"
+            }
+          ],
+          "count": 8
+        },
+        {
+          "name": "mechanisms",
+          "path": "docs/mechanisms",
+          "type": "dir",
+          "note": "机制文档：运行时、队列、知识库、MCP、沙盒",
+          "children": [
+            {
+              "name": "agent-request-queue.md",
+              "path": "docs/mechanisms/agent-request-queue.md",
+              "type": "file"
+            },
+            {
+              "name": "agent-runtime.md",
+              "path": "docs/mechanisms/agent-runtime.md",
+              "type": "file"
+            },
+            {
+              "name": "context-compression.md",
+              "path": "docs/mechanisms/context-compression.md",
+              "type": "file"
+            },
+            {
+              "name": "index.md",
+              "path": "docs/mechanisms/index.md",
+              "type": "file"
+            },
+            {
+              "name": "knowledge-base.md",
+              "path": "docs/mechanisms/knowledge-base.md",
+              "type": "file"
+            },
+            {
+              "name": "mcp.md",
+              "path": "docs/mechanisms/mcp.md",
+              "type": "file"
+            },
+            {
+              "name": "resource-permissions.md",
+              "path": "docs/mechanisms/resource-permissions.md",
+              "type": "file"
+            },
+            {
+              "name": "sandbox.md",
+              "path": "docs/mechanisms/sandbox.md",
+              "type": "file"
+            }
+          ],
+          "count": 8
+        },
+        {
+          "name": "public",
+          "path": "docs/public",
+          "type": "dir",
+          "children": [
+            {
+              "name": "home",
+              "path": "docs/public/home",
+              "type": "dir",
+              "count": 3
+            }
+          ],
+          "count": 3
+        },
+        {
+          "name": "AGENTS.md",
+          "path": "docs/AGENTS.md",
+          "type": "file"
+        },
+        {
+          "name": "index.md",
+          "path": "docs/index.md",
+          "type": "file"
+        },
+        {
+          "name": "package.json",
+          "path": "docs/package.json",
+          "type": "file"
+        },
+        {
+          "name": "pnpm-lock.yaml",
+          "path": "docs/pnpm-lock.yaml",
+          "type": "file"
+        },
+        {
+          "name": "pnpm-workspace.yaml",
+          "path": "docs/pnpm-workspace.yaml",
+          "type": "file"
+        }
+      ],
+      "count": 12
+    },
+    {
+      "name": "docker",
+      "path": "docker",
+      "type": "dir",
+      "note": "镜像与运行环境定义",
+      "children": [
+        {
+          "name": "cube",
+          "path": "docker/cube",
+          "type": "dir",
+          "children": [
+            {
+              "name": "build-template.sh",
+              "path": "docker/cube/build-template.sh",
+              "type": "file"
+            },
+            {
+              "name": "compose.yml",
+              "path": "docker/cube/compose.yml",
+              "type": "file"
+            },
+            {
+              "name": "run-vm.sh",
+              "path": "docker/cube/run-vm.sh",
+              "type": "file"
+            },
+            {
+              "name": "setup-node.sh",
+              "path": "docker/cube/setup-node.sh",
+              "type": "file"
+            }
+          ],
+          "count": 7
+        },
+        {
+          "name": "minio",
+          "path": "docker/minio",
+          "type": "dir",
+          "children": [
+            {
+              "name": "docker-entrypoint.sh",
+              "path": "docker/minio/docker-entrypoint.sh",
+              "type": "file"
+            }
+          ],
+          "count": 2
+        },
+        {
+          "name": "nginx",
+          "path": "docker/nginx",
+          "type": "dir",
+          "children": [],
+          "count": 2
+        },
+        {
+          "name": "api-entrypoint.sh",
+          "path": "docker/api-entrypoint.sh",
+          "type": "file"
+        },
+        {
+          "name": "save_docker_images.sh",
+          "path": "docker/save_docker_images.sh",
+          "type": "file"
+        },
+        {
+          "name": "storage-init.sh",
+          "path": "docker/storage-init.sh",
+          "type": "file"
+        }
+      ],
+      "count": 12
+    },
+    {
+      "name": "ARCHITECTURE.md",
+      "path": "ARCHITECTURE.md",
+      "type": "file",
+      "note": "系统边界的代码地图与架构不变量"
+    },
+    {
+      "name": "README.md",
+      "path": "README.md",
+      "type": "file",
+      "note": "产品定位、能力展示与快速启动"
+    },
+    {
+      "name": "docker-compose.yml",
+      "path": "docker-compose.yml",
+      "type": "file",
+      "note": "14 个服务的开发拓扑"
+    },
+    {
+      "name": "cube.py",
+      "path": "backend/yuxi/modules/agents/runtime/sandbox/cube.py",
+      "type": "file",
+      "note": "Cube 执行后端"
+    },
+    {
+      "name": "cube_provider.py",
+      "path": "backend/yuxi/modules/agents/runtime/sandbox/cube_provider.py",
+      "type": "file",
+      "note": "Cube 提供方"
+    },
+    {
+      "name": "container.py",
+      "path": "backend/yuxi/modules/agents/runtime/sandbox/container.py",
+      "type": "file",
+      "note": "container 后端"
+    },
+    {
+      "name": "backend.py",
+      "path": "backend/yuxi/modules/agents/runtime/sandbox/backend.py",
+      "type": "file",
+      "note": "沙盒后端契约"
+    }
+  ],
+  "keyPathCount": 69
+}

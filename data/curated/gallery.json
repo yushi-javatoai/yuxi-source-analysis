@@ -1,0 +1,295 @@
+{
+  "credit": "截图与文案来自 Yuxi README（MIT License），commit b5c46a20a。",
+  "readmeUrl": "https://github.com/xerrors/Yuxi/blob/b5c46a20a/README.md",
+  "baseUrl": "https://oss-img.xerrors.cn/github/",
+  "groups": [
+    {
+      "id": "conversation",
+      "title": "会话、任务状态与人工审批",
+      "intro": "任务运行时可以跟进执行进度。智能体请求审批时，对话里会列出准备执行的命令，供成员确认。",
+      "moduleIds": ["agent-runtime", "frontend-session"],
+      "items": [
+        {
+          "id": "hero-conversation",
+          "title": "食品安全合规分析会话",
+          "description": "左侧显示分析结果，右侧列出 Markdown 报告与 HTML 矩阵。",
+          "note": "对话、报告与工作区三栏协作，直观对应会话编排、Run 输出与文件预览链路。",
+          "source": "image-20260825145022410.png",
+          "modules": ["agent-runtime", "frontend-session", "workspace"]
+        },
+        {
+          "id": "long-task",
+          "title": "长任务执行状态",
+          "description": "任务运行时可以跟进执行进度。",
+          "note": "执行中状态、工具步骤与等待点可见，对应 Turn / Run 投影与 SSE 增量事件。",
+          "source": "image-20260826195730155.png",
+          "modules": ["agent-runtime", "frontend-session", "background-jobs"]
+        },
+        {
+          "id": "command-approval",
+          "title": "对话中的命令审批",
+          "description": "智能体请求审批时，对话里会列出准备执行的命令，供成员确认。",
+          "note": "对应 HumanInTheLoopMiddleware 的审批中断与同一 Turn 恢复执行。",
+          "source": "image-20260825163940350.png",
+          "modules": ["agent-runtime", "workspace"]
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "title": "知识库、检索测试与 RAG 评估",
+      "intro": "自建 Milvus 知识库支持解析、分块、向量与关键词混合检索。管理员还可以从已索引的文档块构建 Neo4j 知识图谱，或用自己的问答集比较检索效果。已有飞书、Dify 或 Notion 资料库可按连接器支持的范围只读接入。",
+      "moduleIds": ["knowledge"],
+      "items": [
+        {
+          "id": "kb-management",
+          "title": "知识库管理",
+          "description": "创建与维护知识库，查看文档规模与索引状态。",
+          "note": "对应 knowledge/bases.py 的库元数据生命周期与 access.py 的可见性筛选。",
+          "source": "image-20260830144756161.png",
+          "modules": ["knowledge"]
+        },
+        {
+          "id": "doc-ingest",
+          "title": "文档入库与解析状态",
+          "description": "上传后的文档进入解析、分块与索引流水线，状态可追踪。",
+          "note": "对应 uploads.py 的哈希暂存、后台作业与 document_parsing 解析引擎。",
+          "source": "image-20260825155256725.png",
+          "modules": ["knowledge", "background-jobs"]
+        },
+        {
+          "id": "kb-types",
+          "title": "知识库类型与外部数据源",
+          "description": "支持自建知识库与飞书、Dify、Notion 等只读连接器。",
+          "note": "外部资料库按连接器支持范围接入，检索权限仍由当前用户与知识服务裁决。",
+          "source": "image-20260825155356171.png",
+          "modules": ["knowledge", "extensions"]
+        },
+        {
+          "id": "retrieval-test",
+          "title": "检索测试与重排序",
+          "description": "查看召回片段及重排结果，调校检索参数。",
+          "note": "对应 retrieval.py 的向量 + 关键词混合检索与重排链路。",
+          "source": "image-20260830144827319.png",
+          "modules": ["knowledge"]
+        },
+        {
+          "id": "rag-eval",
+          "title": "RAG 评估",
+          "description": "用自建问答集比较检索与生成效果。",
+          "note": "对应 knowledge/evaluation 的 evaluator 与指标计算。",
+          "source": "image-20260830144852289.png",
+          "modules": ["knowledge"]
+        },
+        {
+          "id": "qa-generation",
+          "title": "问答生成",
+          "description": "基于检索结果生成带引用的回答。",
+          "note": "回答引用保留文件身份与行范围，可回到原文核对。",
+          "source": "image-20260826200055381.png",
+          "modules": ["knowledge", "frontend-session"]
+        },
+        {
+          "id": "multi-hop",
+          "title": "多跳问答生成",
+          "description": "跨文档整合信息，支持多跳推理式回答。",
+          "note": "多轮检索与上下文装配在本次 Run 内复用工具目录与知识选择。",
+          "source": "image-20260830144919806.png",
+          "modules": ["knowledge", "agent-runtime"]
+        },
+        {
+          "id": "eval-results",
+          "title": "评估结果",
+          "description": "对比不同配置下的检索与生成质量。",
+          "note": "评估作为后台作业执行，结果按白名单序列化观察。",
+          "source": "image-20260830144950126.png",
+          "modules": ["knowledge", "background-jobs"]
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "知识图谱与知识导图",
+      "intro": "图谱展示文档中的实体及其关系，知识导图则按目录和主题组织文件。可以分别从关系或文件结构入手探索资料。",
+      "moduleIds": ["knowledge"],
+      "items": [
+        {
+          "id": "graph-browse",
+          "title": "知识图谱浏览",
+          "description": "浏览文档实体与关系形成的关系网络。",
+          "note": "对应 graphs/service.py 与 Neo4j 投影；图谱向量同样写入 Milvus。",
+          "source": "image-20260830145027082.png",
+          "modules": ["knowledge", "data-infra"]
+        },
+        {
+          "id": "graph-build",
+          "title": "图谱构建与索引状态",
+          "description": "从已索引文档块抽取实体关系并跟踪构建状态。",
+          "note": "graph_build.py 负责提交准入与 Job 登记，worker 独立消费 action。",
+          "source": "image-20260826200519930.png",
+          "modules": ["knowledge", "background-jobs"]
+        },
+        {
+          "id": "knowledge-map",
+          "title": "知识导图",
+          "description": "按目录与主题组织文件，从文件结构探索资料。",
+          "note": "与图谱视图共享同一批文档与权限边界。",
+          "source": "image-20260830145125067.png",
+          "modules": ["knowledge"]
+        }
+      ]
+    },
+    {
+      "id": "extensions",
+      "title": "智能体协作、Skills 与 MCP 工具",
+      "intro": "子智能体分别保存会话历史，同一协作树的成员通过项目目录交换文件。长任务执行期间，成员可以查看工具调用、回答问题或处理审批，还可在浏览器中预览生成的 HTML 简报。",
+      "moduleIds": ["extensions", "agent-runtime"],
+      "items": [
+        {
+          "id": "multi-agent",
+          "title": "多智能体编排",
+          "description": "协作树中的成员拥有独立上下文、Thread 与 Run，以父关系和树内名称关联。",
+          "note": "全树共享 Project Workdir，执行名额受 max_cooperation_concurrency 限制。",
+          "source": "image-20260825152252874.png",
+          "modules": ["agent-runtime", "extensions"]
+        },
+        {
+          "id": "agent-config",
+          "title": "智能体配置",
+          "description": "为智能体选择模型、知识库、工具、Skills 与共享范围。",
+          "note": "配置在接收 Input 时冻结，保证一次执行内的策略稳定。",
+          "source": "image-20260825151729055.png",
+          "modules": ["extensions", "identity"]
+        },
+        {
+          "id": "subagent-parallel",
+          "title": "子智能体并行执行",
+          "description": "子任务拥有独立会话历史，运行状态可分别跟进。",
+          "note": "各 Run 的 lease、结果与终态独立发布；取消边界按 Turn 与整树区分。",
+          "source": "image-20260825151559976.png",
+          "modules": ["agent-runtime"]
+        },
+        {
+          "id": "skills-mcp",
+          "title": "Skills 与 MCP 扩展",
+          "description": "用入口 Skill 交付私有方法，按需激活插件专属 MCP 连接。",
+          "note": "对应 extensions/skills 的共享索引与 mcp 的个人连接、OAuth 事务。",
+          "source": "image-20260830145227399.png",
+          "modules": ["extensions"]
+        },
+        {
+          "id": "skill-edit",
+          "title": "在线编辑 Skill",
+          "description": "在浏览器中编辑 Skill 文件并保存为新版本。",
+          "note": "共享编辑通过文件修订值拒绝过期保存。",
+          "source": "image-20260830145217595.png",
+          "modules": ["extensions"]
+        },
+        {
+          "id": "skill-perms",
+          "title": "Skill 权限与依赖",
+          "description": "设置 Skill 的可见范围与依赖关系。",
+          "note": "授权变更按共享行锁、用户投影锁顺序提交并刷新投影。",
+          "source": "image-20260830145359700.png",
+          "modules": ["extensions", "identity"]
+        },
+        {
+          "id": "builtin-tools",
+          "title": "内置工具",
+          "description": "查看智能体可用的内置工具与启用状态。",
+          "note": "工具目录归本次 Run 的 Context，每次出站复查当前用户与配置。",
+          "source": "image-20260826201207239.png",
+          "modules": ["extensions"]
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "title": "沙盒工作区、文件预览与交付",
+      "intro": "成员可以打开智能体生成的简报查看正文，也可以从对话中的交付卡片把文件保存到工作区。",
+      "moduleIds": ["workspace"],
+      "items": [
+        {
+          "id": "workspace-preview",
+          "title": "沙盒工作区与文件产物",
+          "description": "预览智能体生成的 DeepAgents 版本更新简报。",
+          "note": "预览由 workspace 的 runtime 虚拟路径映射提供，Viewer 与沙盒共用同一路径。",
+          "source": "image-20260825152123583.png",
+          "modules": ["workspace", "agent-runtime"]
+        },
+        {
+          "id": "workspace-files",
+          "title": "工作区文件管理",
+          "description": "在项目工作区中浏览、整理生成的文件。",
+          "note": "宿主写入与沙盒用量标记按 UID 合并，软配额在 worker 周期扫描。",
+          "source": "image-20260826201931458.png",
+          "modules": ["workspace"]
+        },
+        {
+          "id": "file-preview",
+          "title": "在线文件预览",
+          "description": "在浏览器中预览 Markdown、HTML 等交付物。",
+          "note": "filePreviewSession 持有标签、缓存与对象 URL，随身份与视图作用域释放。",
+          "source": "image-20260826202142495.png",
+          "modules": ["workspace", "frontend-session"]
+        },
+        {
+          "id": "artifact-save",
+          "title": "将交付文件保存到工作区",
+          "description": "从对话中的交付卡片把文件保存到工作区继续使用。",
+          "note": "正式 Agent 附件归 Workdir，附件事实归 PostgreSQL；下载读取走业务授权。",
+          "source": "image-20260826202412695.png",
+          "modules": ["workspace", "agent-runtime"]
+        }
+      ]
+    },
+    {
+      "id": "governance",
+      "title": "团队权限、模型配置与用量",
+      "intro": "管理员可以按用户和部门划分资源的使用与管理范围，配置模型供应商和凭据，并在看板查看模型、工具与 Token 用量。成员共用同一智能体时，知识检索仍受当前用户权限和会话选择限制。",
+      "moduleIds": ["identity", "data-infra"],
+      "items": [
+        {
+          "id": "team-governance",
+          "title": "团队治理与运行管理",
+          "description": "按用户与部门治理智能体、知识库与工具的使用范围。",
+          "note": "权限检查在后端始终是最终边界，前端守卫只负责体验。",
+          "source": "image-20260826201755760.png",
+          "modules": ["identity"]
+        },
+        {
+          "id": "dept-users",
+          "title": "部门与用户管理",
+          "description": "管理后台的部门列表与用户列表。",
+          "note": "对应 identity 的用户、部门、权限与凭据模型。",
+          "source": "image-20260826201638124.png",
+          "modules": ["identity"]
+        },
+        {
+          "id": "model-credentials",
+          "title": "模型供应商与凭据管理",
+          "description": "配置模型供应商与凭据，按会话选择可用模型。",
+          "note": "模型适配与供应商配置位于 modules/models，凭据复用 system 的脱敏边界。",
+          "source": "image-20260825152458034.png",
+          "modules": ["data-infra", "identity"]
+        },
+        {
+          "id": "system-monitor",
+          "title": "系统监控看板",
+          "description": "查看服务健康与运行状态。",
+          "note": "worker 健康上报与后台作业、运行租约共同构成可观察性。",
+          "source": "image-20260826201346254.png",
+          "modules": ["data-infra", "background-jobs"]
+        },
+        {
+          "id": "usage-metrics",
+          "title": "用量与运行指标",
+          "description": "统计模型、工具与 Token 用量。",
+          "note": "审计与用量由执行侧上报，业务终态仍归 PostgreSQL。",
+          "source": "image-20260826201430096.png",
+          "modules": ["data-infra"]
+        }
+      ]
+    }
+  ]
+}

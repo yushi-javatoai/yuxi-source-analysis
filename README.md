@@ -90,16 +90,6 @@
 - **27** 个架构节点 / **31** 条依赖，**8** 个模块深读，**4** 条运行链路，**30** 张产品截图
 - 全部基于 `b5c46a20a` 固定提交，源码链接不随 `main` 漂移
 
-## 设计
-
-视觉参考公开课程站 [轩辕编程宇宙 · DeepSeek Harness 教程](https://www.xuanyuancode.com/learn-deepseek-harness) 的设计语言，并针对源码分析重新组织信息架构：
-
-- 暖纸 `#F5EDDB` · 墨色 `#1C1C1C` · 焦橙 `#C2410C` · 品牌黄 `#FAC94A`
-- 标题 Alimama ShuHeiTi；正文 17px / 1.95 行高（Noto Sans SC / PingFang SC / Microsoft YaHei）；路径使用 JetBrains Mono
-- 三栏课程结构：课程地图 260px｜正文 788px｜本页导航 220px，总宽 1180px
-- 2px 墨边、硬阴影、胶囊按钮；支持 `prefers-reduced-motion`
-- 已在 Chrome 100% 缩放下验证 1600 / 1440 / 1024 / 390 宽度：正文不小于 16px，无横向溢出
-
 ## 技术栈
 
 - 前端：React 19 + TypeScript + Vite

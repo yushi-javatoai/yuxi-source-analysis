@@ -2,6 +2,7 @@ import { Badge, Button, Group, Modal, Text } from '@mantine/core';
 import { IconArrowUpRight, IconExternalLink } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import type { MediaData, MediaItem, ModuleData } from '../data/types';
+import { ZoomableImage } from './ZoomableImage';
 
 export function MediaCard({
   item,
@@ -72,7 +73,7 @@ export function MediaLightbox({
     >
       {item ? (
         <figure className="lightbox-figure">
-          <img src={item.full} alt={item.description} loading="lazy" width={item.width} height={item.height} />
+          <ZoomableImage src={item.full} alt={item.description} />
           <figcaption>
             <Text size="sm" mt="sm" style={{ lineHeight: 1.75 }}>
               {item.description}

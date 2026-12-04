@@ -121,6 +121,14 @@ async function main() {
         await page.locator('.zoomable-image').click();
         await page.locator('.mantine-Modal-content img').first().waitFor({ timeout: 5000 });
         await page.waitForTimeout(500);
+        const beforeZoom = await page.locator('.zoom-percent').innerText();
+        await page.evaluate(() => {
+          const el = document.querySelector('.zoom-viewport');
+          el?.dispatchEvent(new WheelEvent('wheel', { deltaY: -320, ctrlKey: true, bubbles: true, cancelable: true }));
+        });
+        await page.waitForTimeout(300);
+        const afterZoom = await page.locator('.zoom-percent').innerText();
+        if (beforeZoom === afterZoom) failures.push('Ctrl+滚轮未缩放图片');
         await page.screenshot({ path: path.join(OUT, 'architecture-official-modal.png') });
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
@@ -180,6 +188,14 @@ async function main() {
         await page.locator('.media-card').first().click();
         await page.locator('.lightbox-figure').waitFor({ timeout: 5000 });
         await page.waitForTimeout(600);
+        const beforeLightboxZoom = await page.locator('.zoom-percent').innerText();
+        await page.evaluate(() => {
+          const el = document.querySelector('.zoom-viewport');
+          el?.dispatchEvent(new WheelEvent('wheel', { deltaY: -320, ctrlKey: true, bubbles: true, cancelable: true }));
+        });
+        await page.waitForTimeout(300);
+        const afterLightboxZoom = await page.locator('.zoom-percent').innerText();
+        if (beforeLightboxZoom === afterLightboxZoom) failures.push('产品实景灯箱 Ctrl+滚轮未缩放');
         const modalSmall = await smallText(page);
         if (modalSmall.length) failures.push(`灯箱小于 12px 文本 ${modalSmall.length} 处`);
         await page.screenshot({ path: path.join(OUT, 'showcase-lightbox.png') });

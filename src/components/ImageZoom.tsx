@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Modal, Text } from '@mantine/core';
 import { IconArrowsMaximize } from '@tabler/icons-react';
+import { ZoomableImage } from './ZoomableImage';
 
 export function ImageZoom({
   src,
@@ -37,7 +38,7 @@ export function ImageZoom({
         title={alt}
         centered
       >
-        <img src={src} alt={alt} className="image-zoom-full" />
+        <ZoomableImage src={src} alt={alt} />
         {caption ? (
           <Text size="xs" c="dimmed" mt="sm">
             {caption}

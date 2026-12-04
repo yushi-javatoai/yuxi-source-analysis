@@ -17,6 +17,7 @@ import { Quiz } from '../components/Quiz';
 import { LessonFooter } from '../components/LessonFooter';
 import { LessonProgressCard } from '../components/LessonProgressCard';
 import { buildCourse, findLesson } from '../course';
+import { ZoomableImage } from '../components/ZoomableImage';
 
 export function ArchitecturePage() {
   const { data: architecture, error } = useData(getArchitecture);
@@ -146,7 +147,7 @@ export function ArchitecturePage() {
       </CourseLayout>
 
       <Modal opened={zoomOpen} onClose={() => setZoomOpen(false)} size="95%" title="Yuxi 官方架构图" centered>
-        <img src="/brand/architecture.svg" alt="Yuxi 官方系统架构图（放大）" style={{ width: '100%' }} />
+        <ZoomableImage src="/brand/architecture.svg" alt="Yuxi 官方系统架构图" />
       </Modal>
     </div>
   );

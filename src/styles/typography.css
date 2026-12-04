@@ -577,3 +577,119 @@ body {
     transform: none;
   }
 }
+
+/* zoomable image viewer */
+.zoom-shell {
+  width: 100%;
+}
+
+.zoom-viewport {
+  position: relative;
+  width: 100%;
+  height: min(70vh, 720px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #f7f2e6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+  outline: none;
+}
+
+.zoom-viewport:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.zoom-viewport[data-zoomed='true'] {
+  cursor: grab;
+}
+
+.zoom-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.zoom-viewport .zoom-image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  transform-origin: center center;
+  transition: transform 120ms ease-out;
+  will-change: transform;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.zoom-viewport.is-dragging .zoom-image {
+  transition: none;
+}
+
+.zoom-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.zoom-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  background: var(--paper-card);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.zoom-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.zoom-percent {
+  min-width: 52px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.zoom-original {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 12.5px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.zoom-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+.lightbox-figure .zoom-viewport {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .zoom-viewport {
+    height: min(62vh, 520px);
+  }
+}

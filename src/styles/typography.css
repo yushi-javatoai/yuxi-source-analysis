@@ -495,3 +495,85 @@ body {
 .mantine-Drawer-title {
   font-size: 16px;
 }
+
+/* clickable images */
+.image-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  text-align: left;
+}
+
+.image-zoom > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.image-zoom-hint,
+.zoomable-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(28, 28, 28, 0.88);
+  color: var(--paper);
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.image-zoom:hover .image-zoom-hint,
+.image-zoom:focus-visible .image-zoom-hint,
+.zoomable-image:hover .zoomable-hint,
+.zoomable-image:focus-visible .zoomable-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.zoomable-image {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.zoomable-image > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.image-zoom-full {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 760px) {
+  .image-zoom-hint,
+  .zoomable-hint {
+    opacity: 1;
+    transform: none;
+  }
+}

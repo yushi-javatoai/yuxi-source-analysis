@@ -1,5 +1,6 @@
 import type { LessonStation } from '../data/types';
 import { RichText } from './RichText';
+import { ImageZoom } from './ImageZoom';
 
 export function Station({
   index,
@@ -40,10 +41,11 @@ export function Station({
         </div>
       ) : null}
       {station.figure ? (
-        <figure className="lesson-figure">
-          <img src={station.figure.src} alt={station.figure.alt} loading="lazy" />
-          <figcaption>{station.figure.caption}</figcaption>
-        </figure>
+        <ImageZoom
+          src={station.figure.src}
+          alt={station.figure.alt}
+          caption={station.figure.caption}
+        />
       ) : null}
     </section>
   );

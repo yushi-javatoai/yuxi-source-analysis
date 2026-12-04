@@ -118,9 +118,26 @@ async function main() {
         await page.getByRole('tab', { name: '官方架构图' }).click();
         await page.waitForTimeout(500);
         await page.screenshot({ path: path.join(OUT, 'architecture-official.png') });
+        await page.locator('.zoomable-image').click();
+        await page.locator('.mantine-Modal-content img').first().waitFor({ timeout: 5000 });
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: path.join(OUT, 'architecture-official-modal.png') });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
       }
 
       if (width === 1440 && shot.path === '/modules/agent-runtime') {
+        const figure = page.locator('.image-zoom').first();
+        if (await figure.count()) {
+          await figure.scrollIntoViewIfNeeded();
+          await figure.click();
+          await page.locator('.mantine-Modal-content img').first().waitFor({ timeout: 5000 });
+          await page.waitForTimeout(400);
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(300);
+        } else {
+          failures.push('课程示意图缺少可点击放大');
+        }
         const think = page.getByRole('button', { name: '我想好了，看答案' });
         if (await think.count()) {
           await think.first().click();

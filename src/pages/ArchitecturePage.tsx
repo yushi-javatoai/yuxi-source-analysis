@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Group, Loader, Modal, Tabs, Text } from '@mantine/core';
-import { IconMaximize } from '@tabler/icons-react';
+import { IconArrowsMaximize, IconMaximize } from '@tabler/icons-react';
 import { getArchitecture, getFlows, getModules } from '../data/client';
 import { useData } from '../hooks/useData';
 import { GraphCanvas } from '../components/GraphCanvas';
@@ -123,11 +123,17 @@ export function ArchitecturePage() {
                     </Button>
                   </Group>
                 </Group>
-                <img
-                  src="/brand/architecture.svg"
-                  alt="Yuxi 官方系统架构图"
-                  style={{ width: '100%', borderRadius: 6, border: '1px solid var(--line)', background: '#ffffff' }}
-                />
+                <button
+                  type="button"
+                  className="zoomable-image"
+                  onClick={() => setZoomOpen(true)}
+                  aria-label="放大查看 Yuxi 官方系统架构图"
+                >
+                  <img src="/brand/architecture.svg" alt="Yuxi 官方系统架构图" />
+                  <span className="zoomable-hint">
+                    <IconArrowsMaximize size={14} /> 点击放大
+                  </span>
+                </button>
               </div>
             </Tabs.Panel>
           </Tabs>
